@@ -1,5 +1,5 @@
 # OVIDIUS: Exhibition Design Spec
-**Date:** 2026-12-03 · **Status:** Design for owner review · **Due:** Thursday, December 17, 2026
+**Date:** 2026-12-03 (revised 2026-12-04: continuous daylight and the lit picture lamp, §4–5, §9) · **Status:** Design for owner review · **Due:** Thursday, December 17, 2026
 **Supersedes:** conflicting text in `docs/ovidius-agent-kit/*` and `docs/discovery/2026-12-03-ovidius-design-review.md`.
 **Authority:** the assignment (`docs/ovidius-agent-kit/00-ASSIGNMENT.txt`) governs academic requirements; this spec governs everything else.
 
@@ -42,8 +42,8 @@ The per-item points for previous projects are an even split of 5 and are not giv
 The scroll is one day, from noon to night, and the site shows it literally: sunlight from a portico falls across the gallery walls and changes with the hour. The paper library then rises over the night. (Decided with the owner on 2026-12-03, replacing the earlier dark-walls-throughout palette.)
 
 ### 4.1 The day
-- **One number, the day:** 0 = noon, 0.5 = dusk, 1 = night. The hero and Room I are noon (0), Room II is dusk (0.5), and Room III is night (1).
-- **The day at the viewport:** the day at the viewport's middle is eased (smoothstep) between the centres of those regions. It drives the light, the lamp, the shadows, the nav dial and the hour.
+- **One number, the day:** 0 = noon, 0.5 = dusk, 1 = night. The rooms' kickers keep their hours: Room I MERIDIES, Room II VESPER, Room III NOX.
+- **The day is continuous (revised 2026-12-04):** while the cover (hero) is on screen it is noon. From the moment the viewport's top edge reaches Room I's top edge, the day advances **linearly with scroll, at one steady rate, with no resting places**, until Room III's bottom edge reaches the viewport's bottom edge: full night (1). Bibliotheca, Fontes and the colophon sit in the night. With each room's text centred on screen, the day is close to its room's hour (about 0.05, 0.5 and 0.95). The day drives the wall, the text tone, the light, the lamp, the shadows, the nav, the dial and the hour.
 - **Hours** (shown in the nav; matched to the scene kickers):
 
   | Day | Latin | English |
@@ -55,15 +55,16 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
 
 ### 4.2 Walls and tones
 - **Walls:** noon `#c8ba9e` (pale sunlit stone), dusk `#462616` (burnt amber), night `#0f0a0e` (near-black).
-- **Each room paints its own wall** in static CSS. A room's colour fades in (smoothstep) across a band 6–16svh below its top edge: the zone where it rises over the room before. Each room's text therefore always sits on its room's flat wall, never on a mid-tone.
-- **Text tones:**
-  - The hero and Room I use the **day tone**: ink `#25231e`, dim text as ink at 78%, accent `#544020`.
-  - Rooms II and III use the **night tone**: marble `#e9dfc9`, dim text as marble at 68%, accent brass `#b69a64`.
+- **One wall for the whole screen (revised 2026-12-04):** the wall is a fixed, full-viewport layer behind the gallery, coloured by the day: noon → dusk → night, smoothstep-eased within each half (the same curve as before). It is built from three flat layers (noon, dusk, night) that only crossfade, so it never repaints. The rooms are transparent; the hero still paints noon. (Replaces the per-room walls and the bands between them.)
+- **Text tones** follow the day, for every room at once:
+  - **Day tone** while the day is below 0.25: ink `#25231e`, dim text as ink at 78%, accent `#544020`. The hero is always the day tone.
+  - **Night tone** from 0.25: marble `#e9dfc9`, dim text as marble at 68%, accent brass `#b69a64`.
+  - **Plain** between 0.08 and 0.44 (exclusive): dim text and accents take the full text colour, so the weakest text is never fainter than the main text while the wall passes through the middle browns.
   - Components colour text through the tone roles (`--fg`, `--fg-dim`, `--accent`).
-- **Nav:** its backdrop is the wall under it, darkened toward night only as far as its links need for AA. Its text flips between the day and night tones.
+- **Nav:** its backdrop is the current wall, darkened toward night only as far as its links need for AA. Its text flips between the day and night tones.
 
 ### 4.3 Light
-- **Colonnade:** soft stripes of sunlight and column shadow from a Roman portico (*Ars* 1.67, Pompey's portico), on every room's wall.
+- **Colonnade:** soft stripes of sunlight and column shadow from a Roman portico (*Ars* 1.67, Pompey's portico), on the wall: one fixed layer over the whole screen (revised 2026-12-04; it was one per room).
   - **Noon:** short, near-upright white stripes on the lower wall (the roof shades the top).
   - **Dusk:** the stripes climb, lean steeply, widen and turn gold.
   - **Night:** faint, cool silver-blue moonlight.
@@ -71,15 +72,19 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
   - **Not drawn:** a sun or moon on the walls, and plaster relief (both rejected after mockups).
 - **Moulding:** each painting sits in a slim dark moulding (8px). The stripes cross the moulding but never the canvas.
 - **Cast shadow:** follows the light. It is short and dropping at noon, long and sideways at dusk, and short and straight down (from the lamp) at night.
-- **Picture lamp:** a brass picture light above each frame. It is visible but off by day, and at nightfall it pools warm light on the wall and moulding.
-- **Paintings are never tinted.** No daylight effect draws over a canvas. The existing enter/exit dimming (§5) stays.
+- **Picture lamp (revised 2026-12-04):** a slim brass tube on one short mounting block that sits on the frame's top rail, about 56% of the frame's width. By day it is a plain brass object. From late evening (`--lamp`, the same curve as before) it switches on:
+  - its underside glows warm;
+  - **its light falls onto the painting:** a warm wash brightest under the bar and fading down the canvas, with a scalloped edge (one cone per bulb), while the lower canvas sinks into shadow;
+  - a faint grainy haze hangs in the air under the bar;
+  - the frame's top rail and the wall around the frame warm (the moulding glint and the wall pool).
+- **Paintings by day:** nothing draws over a canvas while the lamp is off. At night only the lamp's light does. The existing enter/exit dimming (§5) stays.
 
 ### 4.4 Readability
-- **Text plates:** every text block (scene text and the tombstone) has a plate: a soft-edged patch of its own room's wall behind it.
-  - A plate is invisible on its own, because the wall is flat within a room.
+- **Text plates:** every text block (scene text and the tombstone) has a plate: a soft-edged patch of the current wall colour behind it.
+  - A plate is invisible on its own, because it is always the wall's own colour.
   - It hides the stripes, the lamp pool and the cast shadow from behind words.
   - Its sides fade within half the column gap, so it never reaches a painting.
-- **Contrast:** all text must meet WCAG AA against its actual background. A unit test checks every text role on its room's wall and the nav at every point of the day. The palette constants and the CSS tokens are checked to match.
+- **Contrast (revised 2026-12-04):** with any room's text centred on screen, all text meets WCAG AA against its actual background. While the day passes the middle browns (0.2 to 0.29), text on screen briefly drops below AA, to no less than 3.36:1 (above the 3:1 large-text minimum). The owner accepted this dip on 2026-12-04 in exchange for a continuously moving light. Unit tests check every text role at every point of the day: AA outside the dip, at least 3:1 everywhere. The nav meets AA at every point of the day. The palette constants and the CSS tokens are checked to match.
 
 ### 4.5 Tokens
 | Token | Value | Use |
@@ -126,10 +131,10 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
   settled = enter > 0.97 && dim < 0.3
   ```
 - **Staggered text:** each text child *i* gets `k = clamp(textT·2.6 − i·0.32)`, giving opacity `k` and `translateY((1 − k)·22px)`. This is done in CSS from a single `--t` variable.
-- **Daylight:** the hero and the scenes carry `data-day`. On every scroll frame, one hook computes the day at the viewport's middle (§4.1). It writes the colonnade, cast-shadow, lamp and dial values as CSS custom properties on `<html>`, plus the nav backdrop and tone, through a Motion value event rather than React state. The walls themselves are static (§4.2).
+- **Daylight:** on every scroll frame, one hook computes the day from the scroll position (§4.1). It writes the wall crossfade, the plate colour, the colonnade, cast-shadow, lamp and dial values as CSS custom properties on `<html>`, plus the nav backdrop and tone, through a Motion value event rather than React state. When the text tone or "plain" changes (§4.2), it sets `data-tone` and `data-plain` on each scene.
 - **Hero:** `p = clamp(scrollY / innerHeight)`. Content lifts `−18vh·p` and fades with `opacity = clamp(1 − 1.3p)`. On load, a CSS entrance fades the hero up with a stagger.
 - **Reduced motion** (`prefers-reduced-motion: reduce`): all scene values are held at rest (scale 1, light 1, textT 1, offsets 0, settled true), the colonnade stripes and cast shadows hold one fixed geometry, the hero is static, and the entrance animation and pulse are off. The light's colour and strength, the lamp, the nav tone, the dial and the hour still follow scroll: they are colour and state, not movement. Content and layout are identical.
-- **Performance:** only `transform`, `opacity` and one background colour (the nav backdrop) change per frame. No filter or gradient is repainted per frame: the stripes crossfade fixed layers, and the cast shadow is a pre-blurred block that only moves. No per-frame React renders. `settled` flips are the only state updates.
+- **Performance:** only `transform`, `opacity` and two background colours (the nav backdrop and the text plates) change per frame. The full-screen wall crossfades three fixed layers. No filter or gradient is repainted per frame: the stripes crossfade fixed layers, the cast shadow is a pre-blurred block that only moves, and the lamp's light and haze are fixed layers that only fade (each promoted to its own layer). No per-frame React renders. `settled` flips are the only state updates.
 
 ### 5.1 Scene data (provisional; mappings are final only when the essays exist)
 | | Scene I | Scene II | Scene III |
@@ -228,7 +233,7 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
 | `src/lib/work-url.ts` | `readWorkLocation`, `hrefWithWork`, `hrefWithoutWork` (pure) | n/a |
 | `src/content/types.ts`, `sources.ts`, `allocation.ts`, `works.ts`, `scenes.ts` | Typed registry (pure data and lookups) | lib types |
 | `src/content/bodies.ts` | Vite glob of Markdown bodies | Vite |
-| `src/gallery/*` | `Scene`, `ArtPlane` (with moulding, cast shadow, lamp), `Legend`, `Colonnade`, `useSceneMotion`, `useDaylight` | motion, content, daylight |
+| `src/gallery/*` | `Scene`, `ArtPlane` (with moulding, cast shadow, lamp and its light), `Legend`, `Colonnade`, `DaylightWall` (the fixed wall and colonnade), `useSceneMotion`, `useDaylight` | motion, content, daylight |
 | `src/reader/*` | `ReaderDialog`, `WorkBody`, `useWorkParam` | react-markdown, content, work-url |
 | `src/sections/*` | `Nav`, `DayDial`, `Hero`, `Bibliotheca`, `Fontes`, `Colophon` | content |
 | `src/App.tsx` | Composes the page, owns the reader state and the focus-return trigger | everything above |
@@ -244,7 +249,7 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
 ## 9. Testing
 - **Unit** (`npm run test:unit`, `node --test`):
   - motion-math, colour, daylight and work-url functions.
-  - **Contrast:** every tone's text roles meet AA on their room wall, the nav meets AA at every point of the day, and the CSS tokens match the daylight constants.
+  - **Contrast:** every text role meets AA at every point of the day outside the dip (0.2–0.29) and at least 3:1 inside it, the nav meets AA at every point of the day, and the CSS tokens match the daylight constants.
   - **Content integrity:**
     - all 8 work ids are present;
     - every hotspot references an existing work, and coordinates are in [0, 1];
@@ -258,10 +263,11 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
   - Bibliotheca lists all 8 works plus the "Audio guide" and "Investigation board" rows; the audio has controls and is paused.
   - Reduced motion: all hotspots are visible and usable without scroll animation, and the stripes hold still while their colour changes.
   - Daylight:
-    - each room paints its wall and tone, and every text block has a plate;
-    - the day reads 0 at the top, 0.5 in Room II and 1 in Room III;
+    - one fixed wall and one colonnade cover the screen, the rooms are transparent, and every text block has a plate;
+    - the day reads 0 over the cover, moves on every scroll step after it, reads about 0.5 in Room II, and reaches 1 at the end of Room III;
+    - the text tone flips once, and text never drops below 3:1 while it does;
     - the nav tone flips;
-    - each painting sits in an 8px moulding, and nothing tints a canvas;
+    - each painting sits in an 8px moulding; by day nothing tints a canvas, and at night the lamp brightens the canvas's top and darkens its foot;
     - the lamp is off by day and on at night;
     - the hour reads HORA SEXTA → VESPER → PRIMA VIGILIA;
     - axe finds no contrast violations with each room centred.

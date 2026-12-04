@@ -13,6 +13,7 @@
 - **Pure logic** (motion maths, colour and daylight maths, URL helpers, typed content registry) lives in DOM-free `.ts` modules tested with Node's built-in runner.
 - **React components** read the registry. Motion's `useScroll`/`useTransform` drive transforms and opacity, with no per-frame React renders.
 - **The day** (*Ab Meridie ad Noctem*, Tasks 11–15): each room paints its own wall in static CSS, and one hook (`useDaylight`) writes the day's CSS custom properties to `<html>` on scroll. Those properties drive the colonnade light, the cast shadows, the picture lamp, the nav backdrop and the day dial.
+- **The continuous day** (Tasks 19–22, owner-approved 2026-12-04): one fixed wall for the whole screen replaces the per-room walls. The day moves on every scroll step after the cover, the text tone follows it, and the picture lamp lights the painting at night. Part 3's Global Constraints supersede the matching lines below.
 - **The reader** is a native `<dialog>` synced to the query string through the History API.
 
 **Tech Stack:**
@@ -28,7 +29,7 @@
 - **Node** ≥ 22.12 (the machine has 24.22). Unit tests run on Node's native TypeScript stripping, so **every relative import uses an explicit `.ts`/`.tsx` extension**, and code uses only erasable TypeScript syntax (no `enum`, no `namespace`, no parameter properties).
 - **Modules in `src/lib/` and `src/content/`** (except `src/content/bodies.ts`) must not touch the DOM, `window`, `import.meta` or Vite APIs, because Node imports them.
 - **Dependencies:** only those listed in Tech Stack. No router, Base UI, icon library, CSS framework, Vitest, GSAP or Lenis.
-- **Motion:** no scroll pinning, scroll hijacking or snapping. Per frame, animate only `transform` and `opacity` (directly or through the custom properties that feed them), plus one colour: the nav backdrop (`--nav-bg`). The room walls are static CSS. React state may change only when `settled` flips.
+- **Motion:** no scroll pinning, scroll hijacking or snapping. Per frame, animate only `transform` and `opacity` (directly or through the custom properties that feed them), plus one colour: the nav backdrop (`--nav-bg`). The room walls are static CSS. *(Superseded by Part 3 for Tasks 19–22.)* React state may change only when `settled` flips.
 - **Reduced motion** (`prefers-reduced-motion: reduce`): all scene values at rest (`REST_FRAME`), the colonnade and cast-shadow geometry at rest (`REST_GEOMETRY`), the hero static, and CSS animations and transitions off. The light's colour and strength, the lamp, the nav tone, the dial and the hour still follow scroll.
 - **Latin spelled with U, never V:** OVIDIUS, FUGA. Kickers: MERIDIES, VESPER, NOX. Far words: AMOR, FUGA, RIMA.
 - **Tokens (exact).** `src/lib/daylight.ts` holds the same values, and `tests/unit/daylight.test.ts` checks both the match and WCAG AA:
@@ -44,8 +45,8 @@
   | `--ink` | `#25231e` |
   | `--ink-brass` (paper) | `#7a6236` |
   | `--ink-brass-day` (noon walls) | `#544020` |
-- **Tones:** the hero and Room I use the day tone (ink `--fg`, `--fg-dim` = ink at .78, accent `--ink-brass-day`). Rooms II and III use the night tone (marble `--fg`, `--fg-dim` = marble at .68, accent `--brass`). Components colour text with `--fg`, `--fg-dim` and `--accent`, never `--marble` or `--brass` directly, except on their own dark panels (hotspot rings and tags, the nav menu popover).
-- **Paintings are never tinted:** no daylight effect draws over a canvas.
+- **Tones:** the hero and Room I use the day tone (ink `--fg`, `--fg-dim` = ink at .78, accent `--ink-brass-day`). Rooms II and III use the night tone (marble `--fg`, `--fg-dim` = marble at .68, accent `--brass`). Components colour text with `--fg`, `--fg-dim` and `--accent`, never `--marble` or `--brass` directly, except on their own dark panels (hotspot rings and tags, the nav menu popover). *(From Task 20 the tone follows the day: see Part 3.)*
+- **Paintings are never tinted:** no daylight effect draws over a canvas. *(From Task 21: by day only; at night the picture lamp's light does. See Part 3.)*
 - **Placeholder token:** `[PLACEHOLDER]`. Never remove it from a file unless the student supplies the real content.
 - **Asset paths in content data are relative** (`art/x.jpg`), with no leading slash.
 - **Student texts** (Dear Venus, art critique, audio script, Babylonian Chronicle, board text) are reproduced **verbatim** from the PDFs in `src/content/assets/**`.
@@ -5466,3 +5467,1188 @@ Report to the owner:
 - the manual checklist results from Task 17.
 
 The owner commits and chooses a host. Deployment is a separate short plan.
+
+
+---
+
+## Part 3: Continuous daylight and the lit picture lamp (Tasks 19–22)
+
+Owner decisions, 2026-12-04 (spec §4.1–4.4, §5 and §9, all marked "revised 2026-12-04"):
+- **The light never rests.** One wall colour for the whole screen, driven by scroll. Noon while the cover is on screen. After that, every scroll step moves the day on, until night at the end of Room III. The colonnade stripes stay, now as one fixed layer over the whole screen.
+- **A brief readability dip is accepted.** While the wall passes the middle browns, text on screen drops below AA (to no less than 3.36:1). With any room's text centred, everything passes AA.
+- **The picture lamp** is a slim brass bar standing on the frame's top rail. At night its light falls onto the painting: a warm wash with scalloped edges, a faint grainy haze, and the lower canvas in shadow.
+
+Rulings made while planning. Each is stated so the owner can veto it:
+- **Two steady rates, not one.** The day runs at one steady rate from noon (the cover has gone) to dusk (Room II centred), and at another from dusk to night (Room III's bottom edge at the viewport's bottom). Measured on the real page, a single rate put Room II at day 0.33–0.42: the room labelled VESPER on a wall that is not yet dusk, and on a tablet the hour read HORA NONA. With two rates, Room II is exactly dusk when centred on every screen. The rates differ by 1.4× (desktop) to 2× (tablet). *If wrong:* set `mid` to the straight line between `start` and `end`.
+- **Plain text through the middle browns.** Between day 0.08 and 0.44, dim text and the brass accents take the full text colour. Without this, kickers and dim text would drop to 1.7:1 in the dip, not the 3.4:1 the owner saw in the sketch, which drew only full-colour text. *If wrong:* delete the `[data-plain]` rule; kickers keep their brass and dip to 1.7:1.
+- **The text plates change colour per frame** (`--wall`), alongside the nav backdrop. They are small areas, and Task 22 measures the cost. The full-screen wall does not repaint: it crossfades three flat layers. *If wrong:* the plates move to three crossfaded layers each.
+
+### Global Constraints for Tasks 19–22
+These supersede the matching lines in Global Constraints above. Every other line still holds.
+- **NEVER commit, push, stash or reset.** Each task ends with a checkpoint. The owner commits.
+- **Motion, per frame:** only `transform` and `opacity` change, directly or through the custom properties that feed them, plus two colours: the nav backdrop (`--nav-bg`) and the text plates (`--wall`). The full-screen wall is three fixed flat layers that only crossfade. The lamp's light and haze are fixed layers that only fade, each with `will-change: opacity`. React state still changes only when `settled` flips.
+- **Tones follow the day,** for every room at once (`toneFor`: day tone below 0.25, night tone from 0.25). `data-plain` is set between `PLAIN_FROM` (0.08) and `PLAIN_TO` (0.44), exclusive. The hero is always the day tone. `useDaylight` sets `data-tone` and `data-plain` on each `[data-scene]`; `Scene.tsx` no longer renders `data-tone`.
+- **Paintings:** by day (while `--lamp` is 0) nothing draws over a canvas. At night only the lamp's light does (`[data-lamp-light]`).
+- **Contrast:** AA for every text role at every day outside [0.2, 0.29); at least `TEXT_FLOOR` (3) everywhere. With any room centred, every text element passes AA (e2e).
+- **Tokens:** add `--wall-dusk: #462616` (= `WALL.dusk`) to `src/styles/tokens.css`.
+
+---
+
+### Task 19: Continuous-day maths (pure, TDD)
+
+This task adds the pure functions the continuous day needs, alongside the old ones. The page is not changed yet: Task 20 switches it over and removes the old functions.
+
+**Files:**
+- Modify: `src/lib/daylight.ts`, `src/styles/tokens.css`
+- Test: `tests/unit/daylight.test.ts`
+
+**Interfaces:**
+- Consumes: `clamp`, `lerp`, `smoothstep` (`motion-math.ts`); `mixRgb`, `rgbChannels`, `alphaOver`, `contrastRatio` (`colour.ts`); `wallColor`, `toneFor`, `TONES`, `WALL`, `daylightVars` (existing).
+- Produces, in `daylight.ts`:
+  - `interface DaySpan { start: number; mid: number; end: number }`
+  - `dayFromScroll(top: number, span: DaySpan): Day`
+  - `PLAIN_FROM = 0.08`, `PLAIN_TO = 0.44`, `plainFor(day: Day): boolean`
+  - `TEXT_FLOOR = 3`
+  - `daylightVars` additionally returns `--wall-dusk-o`, `--wall-night-o` (opacities, "0"–"1") and `--wall` ("r g b").
+- Produces, in CSS: the token `--wall-dusk`, and the rule `[data-plain] { --fg-dim: var(--fg); --accent: var(--fg); }`.
+
+- [ ] **Step 0: Record the performance baseline**
+
+Before changing anything, run the scroll recording from Task 22 Step 3 against the current page. Copy its output into your report as **"baseline"**. Task 22 compares against it.
+
+- [ ] **Step 1: Write the failing tests**
+
+In `tests/unit/daylight.test.ts`:
+- Add `mixRgb` to the import from `colour.ts`.
+- Add `PLAIN_FROM`, `PLAIN_TO`, `TEXT_FLOOR`, `dayFromScroll` and `plainFor` to the import from `daylight.ts`.
+- Add these tests at the end of the file:
+
+```ts
+test('dayFromScroll: noon until start, dusk at mid, night from end', () => {
+  const span = { start: 1000, mid: 2000, end: 4000 };
+  assert.equal(dayFromScroll(0, span), 0);
+  assert.equal(dayFromScroll(1000, span), 0);
+  assert.equal(dayFromScroll(1500, span), 0.25);
+  assert.equal(dayFromScroll(2000, span), 0.5);
+  assert.equal(dayFromScroll(3000, span), 0.75);
+  assert.equal(dayFromScroll(4000, span), 1);
+  assert.equal(dayFromScroll(9000, span), 1);
+});
+
+test('dayFromScroll never rests between start and end: each half moves at one steady rate', () => {
+  const span = { start: 900, mid: 1660, end: 2718 };
+  const step = 20;
+  for (const [from, to] of [
+    [span.start, span.mid],
+    [span.mid, span.end],
+  ]) {
+    const rate = dayFromScroll(from + step, span) - dayFromScroll(from, span);
+    assert.ok(rate > 0, `no movement after ${from}`);
+    for (let top = from; top + step <= to; top += step) {
+      const delta = dayFromScroll(top + step, span) - dayFromScroll(top, span);
+      assert.ok(Math.abs(delta - rate) < 1e-9, `at ${top}: ${delta} vs ${rate}`);
+    }
+  }
+});
+
+test('dayFromScroll on a page too short to scroll is a step, never NaN', () => {
+  const span = { start: 100, mid: 100, end: 100 };
+  assert.equal(dayFromScroll(99, span), 0);
+  assert.equal(dayFromScroll(100, span), 0);
+  assert.equal(dayFromScroll(101, span), 1);
+});
+
+test('plainFor covers the middle browns, PLAIN_FROM to PLAIN_TO exclusive', () => {
+  assert.equal(plainFor(0), false);
+  assert.equal(plainFor(PLAIN_FROM), false);
+  assert.equal(plainFor(0.25), true);
+  assert.equal(plainFor(PLAIN_TO), false);
+  assert.equal(plainFor(0.5), false);
+  assert.equal(plainFor(1), false);
+});
+
+/** Every text role as drawn at this point of the day, over the bare wall. */
+function roleContrasts(day: number): Record<string, number> {
+  const wall = wallColor(day);
+  const tone = TONES[toneFor(day)];
+  const plain = plainFor(day);
+  const dim = plain ? tone.fg : alphaOver(tone.fg, tone.dim, wall);
+  const accent = plain ? tone.fg : tone.accent;
+  return { fg: contrastRatio(tone.fg, wall), dim: contrastRatio(dim, wall), accent: contrastRatio(accent, wall) };
+}
+
+test('every text role meets AA at every point of the day outside the dip [0.2, 0.29)', () => {
+  for (let i = 0; i <= 1000; i++) {
+    const day = i / 1000;
+    if (day >= 0.2 && day < 0.29) continue;
+    for (const [role, ratio] of Object.entries(roleContrasts(day))) {
+      assert.ok(ratio >= AA, `day ${day} ${role}: ${ratio.toFixed(2)} < ${AA}`);
+    }
+  }
+});
+
+test('no text role ever drops below TEXT_FLOOR, even in the dip', () => {
+  for (let i = 0; i <= 1000; i++) {
+    for (const [role, ratio] of Object.entries(roleContrasts(i / 1000))) {
+      assert.ok(ratio >= TEXT_FLOOR, `day ${i / 1000} ${role}: ${ratio.toFixed(2)} < ${TEXT_FLOOR}`);
+    }
+  }
+});
+
+test('the wall crossfade paints wallColor, and --wall names it', () => {
+  for (let i = 0; i <= 100; i++) {
+    const day = i / 100;
+    const v = daylightVars(day, false);
+    const painted = mixRgb(mixRgb(WALL.noon, WALL.dusk, Number(v['--wall-dusk-o'])), WALL.night, Number(v['--wall-night-o']));
+    const want = wallColor(day);
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(painted[c] - want[c]) <= 1, `day ${day}: ${painted.join(' ')} vs ${want.join(' ')}`);
+    assert.equal(v['--wall'], rgbChannels(want));
+  }
+  assert.equal(daylightVars(0.3, true)['--wall'], rgbChannels(wallColor(0.3)));
+});
+
+test('[data-plain] gives dim text and accents the full text colour, and wins over [data-tone=day]', () => {
+  const css = readSrc('src/styles/tokens.css');
+  assert.equal(declared(css, '[data-plain]', 'fg-dim'), 'var(--fg)');
+  assert.equal(declared(css, '[data-plain]', 'accent'), 'var(--fg)');
+  assert.ok(css.indexOf('[data-plain] {') > css.indexOf("[data-tone='day'] {"), '[data-plain] must come after [data-tone=day]');
+});
+```
+
+In the existing test `'the CSS tokens match the colours the contrast tests check'`, add this line after the `wall-noon` assertion:
+```ts
+  assert.deepEqual(token('wall-dusk'), WALL.dusk);
+```
+
+- [ ] **Step 2: Run the tests to verify they fail**
+
+Run: `node --test tests/unit/daylight.test.ts`
+Expected: FAIL. `dayFromScroll` (and the other new names) are not exported.
+
+- [ ] **Step 3: Implement**
+
+In `src/lib/daylight.ts`:
+- Change the motion-math import to `import { clamp, lerp, smoothstep } from './motion-math.ts';`.
+- Add after `toneFor`:
+
+```ts
+/**
+ * Where the day runs (spec §4.1), as the viewport's top edge in document px: noon at `start` (Room I's top
+ * reaches the viewport's top: the cover has gone), dusk at `mid` (Room II centred), night at `end` (Room III's
+ * bottom reaches the viewport's bottom).
+ */
+export interface DaySpan {
+  start: number;
+  mid: number;
+  end: number;
+}
+
+/** The day for a scroll position: never resting between start and end, one steady rate in each half. */
+export function dayFromScroll(top: number, { start, mid, end }: DaySpan): Day {
+  if (top <= start) return 0;
+  if (top >= end) return 1;
+  if (top <= mid) return 0.5 * clamp((top - start) / (mid - start));
+  return 0.5 + 0.5 * clamp((top - mid) / (end - mid));
+}
+
+/** Between these days the wall is a middle brown: dim text and accents take the full text colour (spec §4.2). */
+export const PLAIN_FROM = 0.08;
+export const PLAIN_TO = 0.44;
+export const plainFor = (day: Day): boolean => day > PLAIN_FROM && day < PLAIN_TO;
+
+/** The weakest text contrast allowed anywhere in the day: the dip the owner accepted (spec §4.4). AA holds outside it. */
+export const TEXT_FLOOR = 3;
+```
+
+- In `daylightVars`, add to `vars` after `'--day'`:
+
+```ts
+    // The wall: noon under dusk (opacity s1) under night (opacity s2) paints exactly wallColor (DaylightWall).
+    '--wall-dusk-o': fixed(s1(day)),
+    '--wall-night-o': fixed(s2(day)),
+    // The same colour as channels, for the text plates (Scene.module.css).
+    '--wall': rgbChannels(wallColor(day)),
+```
+
+- Update the doc comment on `daylightVars` to read: *"Every per-frame CSS custom property the daylight drives, for one point in the day. Two colours change per frame: `--wall` (the text plates) and the nav backdrop, written by useDaylight. The wall itself and the colonnade crossfade fixed layers."*
+
+In `src/styles/tokens.css`:
+- Add under `--wall-noon-ch`:
+```css
+  --wall-dusk: #462616;
+```
+- Add right after the `[data-tone='day'] { … }` rule, before `[data-tone] { … }`:
+```css
+/* While the wall passes the middle browns (spec §4.2, daylight PLAIN_FROM–PLAIN_TO), dim text and accents take
+   the full text colour, so no text is fainter than the main text. useDaylight sets data-plain on each scene. */
+[data-plain] {
+  --fg-dim: var(--fg);
+  --accent: var(--fg);
+}
+```
+
+- [ ] **Step 4: Run the tests to verify they pass**
+
+Run: `npm run test:unit`
+Expected: PASS, including every existing test. Nothing reads the new code yet.
+
+- [ ] **Step 5: Typecheck and lint**
+
+Run: `npm run typecheck && npm run lint`
+Expected: both pass.
+
+- [ ] **Step 6: Checkpoint (no commit)**
+
+Stop and report, including the Step 0 baseline. The owner commits (suggested: `feat: continuous-day maths`).
+
+---
+
+### Task 20: One wall for the whole screen
+
+This task switches the page to the continuous day:
+- the rooms stop painting walls;
+- one fixed wall with one colonnade sits behind everything;
+- `useDaylight` drives the day from the scroll span and sets the text tone on every room;
+- the old band functions go.
+
+**Files:**
+- Create: `src/gallery/DaylightWall.tsx`, `src/gallery/DaylightWall.module.css`
+- Modify: `src/App.tsx`, `src/gallery/useDaylight.ts`, `src/gallery/Scene.tsx`, `src/gallery/Gallery.tsx`, `src/gallery/Scene.module.css`, `src/gallery/Colonnade.module.css`, `src/styles/global.css`, `src/lib/daylight.ts`
+- Test: `tests/unit/daylight.test.ts`, `tests/e2e/helpers.ts`, `tests/e2e/daylight.spec.ts`, `tests/e2e/tones.spec.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/art-light.spec.ts` (the credit tests only)
+
+**Interfaces:**
+- Consumes: Task 19's `DaySpan`, `dayFromScroll`, `plainFor`, `TEXT_FLOOR` and the `--wall*` vars; `Colonnade` (`variant="wall"`).
+- Produces:
+  - `<DaylightWall />`: `[data-daylight-wall]`, which is `position: fixed` and holds two child divs (dusk, then night) and the one `[data-colonnade="wall"]`;
+  - each `[data-scene]` carries `data-tone` and, between `PLAIN_FROM` and `PLAIN_TO`, `data-plain` (set by `useDaylight`);
+  - e2e helpers `parseColour`, `daySpan(page)`, `scrollToY(page, y)` and `scrollToEndOfDay(page)`.
+- Removes: `BAND_START_SVH`, `BAND_END_SVH`, `wallBand`, `DayRegion`, `dayAt` and `wallAt` from `daylight.ts`; the `first` prop of `Scene`; `--room-wall`.
+
+- [ ] **Step 1: Add the e2e helpers**
+
+In `tests/e2e/helpers.ts`, add `type Rgb` to the imports:
+```ts
+import type { Rgb } from '../../src/lib/colour.ts';
+```
+
+Then append:
+```ts
+/** Scrolls so the viewport's top edge sits at document y. */
+export async function scrollToY(page: Page, y: number) {
+  await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+}
+
+/** The day's span exactly as useDaylight measures it (spec §4.1). */
+export function daySpan(page: Page): Promise<{ start: number; mid: number; end: number }> {
+  return page.evaluate(() => {
+    const rooms = document.querySelectorAll<HTMLElement>('[data-scene]');
+    const box = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top + window.scrollY, height: r.height };
+    };
+    const vh = window.innerHeight;
+    const first = box(rooms[0]);
+    const middle = box(rooms[Math.floor(rooms.length / 2)]);
+    const last = box(rooms[rooms.length - 1]);
+    return { start: first.top, mid: middle.top + middle.height / 2 - vh / 2, end: last.top + last.height - vh };
+  });
+}
+
+/** Scrolls to the end of the day: Room III's bottom edge at the viewport's bottom (day 1). */
+export async function scrollToEndOfDay(page: Page) {
+  await scrollToY(page, (await daySpan(page)).end);
+}
+
+/** Reads "rgb(r, g, b)", "rgba(r, g, b, a)" or "color(srgb r g b / a)" (what color-mix computes to) as channels and alpha. */
+export function parseColour(css: string): { rgb: Rgb; alpha: number } {
+  const srgb = /^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.e-]+))?\)$/.exec(css);
+  if (srgb) {
+    const [r, g, b] = [srgb[1], srgb[2], srgb[3]].map((v) => Number(v) * 255);
+    return { rgb: [r, g, b], alpha: srgb[4] === undefined ? 1 : Number(srgb[4]) };
+  }
+  const legacy = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/.exec(css);
+  if (!legacy) throw new Error(`Unreadable colour: ${css}`);
+  return { rgb: [Number(legacy[1]), Number(legacy[2]), Number(legacy[3])], alpha: legacy[4] === undefined ? 1 : Number(legacy[4]) };
+}
+```
+
+In `tests/e2e/tones.spec.ts`, delete the local `parseColour` and import it from `./helpers.ts`.
+
+- [ ] **Step 2: Rewrite the daylight E2E tests (failing)**
+
+Replace `tests/e2e/daylight.spec.ts` with:
+
+```ts
+import { expect, test } from '@playwright/test';
+import { centreOn, cssVar, daySpan, scrollToEndOfDay, scrollToY } from './helpers.ts';
+
+test('the day follows scroll: noon over the cover, dusk with Room II centred, night at the end of Room III', async ({ page }) => {
+  await page.goto('/');
+  await expect.poll(() => cssVar(page, '--day')).toBe('0');
+  await centreOn(page, '#scene-apollo-daphne');
+  await expect.poll(async () => Number(await cssVar(page, '--day'))).toBeCloseTo(0.5, 2);
+  await expect.poll(async () => Number(await cssVar(page, '--col-dusk'))).toBeGreaterThan(0.4);
+  await scrollToEndOfDay(page);
+  await expect.poll(() => cssVar(page, '--day')).toBe('1');
+});
+
+test('the day never rests after the cover: every scroll step moves it on', async ({ page }) => {
+  await page.goto('/');
+  const { start, end } = await daySpan(page);
+  await scrollToY(page, Math.max(0, start - 200));
+  await expect.poll(() => cssVar(page, '--day')).toBe('0');
+  const step = Math.ceil((end - start) / 24);
+  let previous = 0;
+  for (let y = start + step; y < end; y += step) {
+    await scrollToY(page, y);
+    await expect.poll(async () => Number(await cssVar(page, '--day')), `day at y=${y}`).toBeGreaterThan(previous);
+    previous = Number(await cssVar(page, '--day'));
+  }
+});
+
+test('one fixed wall and one colonnade cover the screen; the rooms paint no wall', async ({ page }) => {
+  await page.goto('/');
+  const wall = page.locator('[data-daylight-wall]');
+  await expect(wall).toHaveCount(1);
+  await expect(wall).toHaveCSS('position', 'fixed');
+  await expect(wall).toHaveCSS('pointer-events', 'none');
+  await expect(wall).toHaveAttribute('aria-hidden', 'true');
+  const colonnade = page.locator('[data-colonnade="wall"]');
+  await expect(colonnade).toHaveCount(1);
+  await expect(wall.locator('[data-colonnade="wall"]')).toHaveCount(1);
+  // The blend sits on the wrapper, where it is composited against the wall layers; on the stripes (inside that
+  // isolated group) it would blend against nothing.
+  await expect(colonnade).toHaveCSS('mix-blend-mode', 'screen');
+  await expect(colonnade.locator('> div').first()).toHaveCSS('mix-blend-mode', 'normal');
+  for (const scene of await page.locator('[data-scene]').all()) {
+    await expect(scene).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(scene).toHaveCSS('background-image', 'none');
+  }
+});
+
+test('the wall crossfades with the day', async ({ page }) => {
+  await page.goto('/');
+  const opacity = (n: number) => page.locator('[data-daylight-wall] > div').nth(n).evaluate((el) => Number(getComputedStyle(el).opacity));
+  expect(await opacity(0)).toBe(0);
+  expect(await opacity(1)).toBe(0);
+  await centreOn(page, '#scene-apollo-daphne');
+  await expect.poll(() => opacity(0)).toBeGreaterThan(0.99);
+  expect(await opacity(1)).toBeLessThan(0.01);
+  await scrollToEndOfDay(page);
+  await expect.poll(() => opacity(1)).toBe(1);
+});
+
+test('the nav takes the tone of the wall', async ({ page }) => {
+  const nav = page.locator('nav[data-nav]');
+  await page.goto('/');
+  await expect(nav).toHaveAttribute('data-tone', 'day');
+  await expect.poll(() => cssVar(page, '--nav-bg')).toBe('200 186 158');
+  await scrollToEndOfDay(page);
+  await expect(nav).toHaveAttribute('data-tone', 'night');
+  await expect.poll(() => cssVar(page, '--nav-bg')).toBe('15 10 14');
+  await expect(nav.getByRole('link', { name: 'OVIDIUS' })).toHaveCSS('color', 'rgb(233, 223, 201)');
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('the light changes colour but the stripes hold still', async ({ page }) => {
+    await page.goto('/');
+    await centreOn(page, '#scene-apollo-daphne');
+    await expect.poll(async () => Number(await cssVar(page, '--col-dusk'))).toBeGreaterThan(0.4);
+    expect(await cssVar(page, '--col-skew')).toBe('16deg');
+    expect(await cssVar(page, '--col-y')).toBe('20%');
+  });
+});
+```
+
+- [ ] **Step 3: Rewrite the tone E2E tests (failing)**
+
+In `tests/e2e/tones.spec.ts`:
+- Import `cssVar`, `daySpan`, `parseColour` and `scrollToY` from `./helpers.ts` (alongside `centreOn`), and `TEXT_FLOOR` from `../../src/lib/daylight.ts`.
+- Make three changes:
+
+(a) Replace `ROOMS` with:
+```ts
+const ROOMS = [
+  { id: 'ars-amatoria', tone: 'day', title: 'rgb(37, 35, 30)' },
+  { id: 'apollo-daphne', tone: 'night', title: 'rgb(233, 223, 201)' },
+  { id: 'pyramus-thisbe', tone: 'night', title: 'rgb(233, 223, 201)' },
+] as const;
+
+/** The wall behind everything right now (useDaylight's --wall). */
+async function currentWall(page: Page): Promise<Rgb> {
+  const channels = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--wall').trim());
+  return channels.split(' ').map(Number) as unknown as Rgb;
+}
+```
+
+(b) In the hero test, the body is now transparent. The fixed wall sits behind the page, and an opaque body would cover it. Change the body assertion and its comment to:
+```ts
+  // The canvas (html) is noon for overscroll; the hero paints noon itself; the body is transparent over the fixed wall.
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+```
+
+(c) Replace the per-room test and the `'contrast in every room'` describe block with the following. Keep the `'plates stay out of the way'` block as it is.
+
+```ts
+for (const room of ROOMS) {
+  test(`room ${room.id} takes the day's tone at its reading position, and has text plates`, async ({ page }) => {
+    await page.goto('/');
+    await centreOn(page, `#scene-${room.id}`);
+    const scene = page.locator(`#scene-${room.id}`);
+    await expect(scene).toHaveAttribute('data-tone', room.tone);
+    expect(await scene.getAttribute('data-plain')).toBeNull();
+    await expect(scene.locator('h2')).toHaveCSS('color', room.title);
+    const textPlate = await scene.locator('h2').evaluate((el) => getComputedStyle(el.parentElement!, '::before').content);
+    expect(textPlate).not.toBe('none');
+    const tombPlate = await scene.locator('p[class*="tomb"]').evaluate((el) => getComputedStyle(el, '::before').content);
+    expect(tombPlate).not.toBe('none');
+  });
+}
+
+test('the text tone flips once, between Room I and Room II, and every room flips together', async ({ page }) => {
+  await page.goto('/');
+  const { start, mid } = await daySpan(page);
+  const tones = () => page.locator('[data-scene]').evaluateAll((els) => els.map((el) => el.getAttribute('data-tone')));
+  const seen: string[] = [];
+  for (let i = 0; i <= 20; i++) {
+    await scrollToY(page, start + ((mid - start) * i) / 20);
+    await expect.poll(async () => Number(await cssVar(page, '--day'))).toBeCloseTo(0.5 * (i / 20), 2);
+    const now = await tones();
+    expect(new Set(now).size, `rooms disagree at step ${i}: ${now.join(', ')}`).toBe(1);
+    if (seen.at(-1) !== now[0]) seen.push(now[0]!);
+  }
+  expect(seen).toEqual(['day', 'night']);
+});
+
+test.describe('contrast', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const room of ROOMS) {
+    test(`every text element in ${room.id} clears AA over the wall with the room centred`, async ({ page }) => {
+      await page.goto('/');
+      await centreOn(page, `#scene-${room.id}`);
+      const scene = `#scene-${room.id}`;
+      const wall = await currentWall(page);
+      const elements = await textElements(page, scene);
+      // kicker, title, tagline, lede, credit line (b, i, a and the text around them), legend numerals and works
+      expect(elements.length).toBeGreaterThanOrEqual(8);
+      const failures: string[] = [];
+      for (const { label, color, opacity } of elements) {
+        const { rgb, alpha } = parseColour(color);
+        const ratio = contrastRatio(alphaOver(rgb, alpha * opacity, wall), wall);
+        if (ratio < AA) failures.push(`${label}: ${ratio.toFixed(2)} < ${AA}`);
+      }
+      expect(failures).toEqual([]);
+    });
+
+    test(`no axe contrast violations with ${room.id} centred`, async ({ page }) => {
+      await page.goto('/');
+      await centreOn(page, `#scene-${room.id}`);
+      const results = await new AxeBuilder({ page }).withRules(['color-contrast']).exclude('[data-decorative]').analyze();
+      expect(results.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`))).toEqual([]);
+    });
+  }
+
+  test('through the middle browns, text in Rooms I and II never drops below the 3:1 floor', async ({ page }) => {
+    await page.goto('/');
+    const { start, mid } = await daySpan(page);
+    for (let i = 0; i <= 16; i++) {
+      await scrollToY(page, start + ((mid - start) * i) / 16);
+      await expect.poll(async () => Number(await cssVar(page, '--day'))).toBeCloseTo(0.5 * (i / 16), 2);
+      const wall = await currentWall(page);
+      for (const room of ['ars-amatoria', 'apollo-daphne']) {
+        for (const { label, color, opacity } of await textElements(page, `#scene-${room}`)) {
+          const { rgb, alpha } = parseColour(color);
+          const ratio = contrastRatio(alphaOver(rgb, alpha * opacity, wall), wall);
+          expect(ratio, `${room} ${label} at day ${await cssVar(page, '--day')}`).toBeGreaterThanOrEqual(TEXT_FLOOR);
+        }
+      }
+    }
+  });
+});
+```
+
+`textElements` stays as it is. It multiplies each element's opacity up the tree, so text that is still fading in counts at its faded strength. Reduced motion holds all scene text at full opacity, so the floor test measures colour only. That is deliberate: a fade-in is not a contrast failure.
+
+- [ ] **Step 4: Update the other E2E files that read the old model**
+
+Room III centred is now about day 0.9 (0.95 on desktop), not exactly 1. The lamp there is on, but not always above 0.9 on a short phone viewport. Exact-night checks therefore move to the end of the day.
+
+`tests/e2e/a11y.spec.ts`, test `'the light still follows scroll: colour, lamp, nav tone and hour'`:
+- Import `scrollToEndOfDay` from `./helpers.ts`.
+- Replace its body after `expect(Number(await cssVar(page, '--lamp'))).toBe(0);` with:
+```ts
+    await centreOn(page, '#scene-pyramus-thisbe');
+    await expect.poll(async () => Number(await cssVar(page, '--lamp'))).toBeGreaterThan(0.5);
+    await expect(page.locator('nav[data-nav]')).toHaveAttribute('data-tone', 'night');
+    await expect(page.locator('[data-hour-latin]')).toHaveText('PRIMA VIGILIA');
+    await scrollToEndOfDay(page);
+    await expect.poll(() => cssVar(page, '--nav-bg')).toBe('15 10 14');
+```
+
+`tests/e2e/art-light.spec.ts`, lamp and shadow tests. Task 21 rewrites the first two; until then they must pass on the new day:
+- `'nothing tints the canvas'`: in the Room III branch, change the `--lamp` poll from `toBeGreaterThan(0.9)` to `toBeGreaterThan(0.5)`.
+- `'the lamp is off by day and on at night'`: replace `await centreOn(page, '#scene-pyramus-thisbe');` with `await scrollToEndOfDay(page);` (import it from `./helpers.ts`).
+- `'the cast shadow swings with the light'`: Room I centred is day 0 on desktop but about 0.04 on a phone. Replace `await expect.poll(() => cssVar(page, '--cast-x')).toBe('1.5rem');` with:
+```ts
+  await expect.poll(async () => parseFloat(await cssVar(page, '--cast-x'))).toBeLessThan(2);
+```
+
+`tests/e2e/art-light.spec.ts`, credit tests:
+- Each room now reaches its cast-shadow value only approximately (Room I centred is about day 0, not exactly 0), so stop waiting on an exact `--cast-y`.
+- Change `pixelsBehindCredit(page, scene, castY?: string)` to `pixelsBehindCredit(page, scene, settle: boolean)`, and replace its `if (castY) { … }` block with:
+```ts
+  if (settle) {
+    await expect(page.locator(`#scene-${scene}`)).toHaveAttribute('data-settled', '');
+    // The scroll-driven properties have been written for this position.
+    const day = await cssVar(page, '--day');
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await cssVar(page, '--day')).toBe(day);
+  }
+```
+- In `CREDIT_ROOMS`, drop the `castY` fields.
+- In the loop, call `pixelsBehindCredit(page, scene, !reduced)`.
+- Replace the test `'the first credit line keeps AA while the light moves on towards dusk'` with the one below (import `TEXT_FLOOR` from `daylight.ts`):
+
+```ts
+test('the first credit line stays above the 3:1 floor while the light moves on towards dusk', async ({ page }) => {
+  await page.goto('/');
+  const scene = page.locator('#scene-ars-amatoria');
+  const tomb = scene.locator('p[class*="tomb"]');
+  await centreOn(page, '#scene-ars-amatoria');
+  await tomb.evaluate((el) => {
+    el.style.color = 'transparent';
+    for (const child of el.querySelectorAll<HTMLElement>('*')) child.style.color = 'transparent';
+  });
+  for (const viewportFraction of [0.6, 0.4, 0.2]) {
+    await tomb.evaluate((el, f) => {
+      const r = el.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * f, behavior: 'instant' });
+    }, viewportFraction);
+    await expect.poll(async () => (await tomb.boundingBox())!.y).toBeLessThan(page.viewportSize()!.height * (viewportFraction + 0.05));
+    const pixels = await readPixels(page, tomb);
+    const { tone, plain } = await scene.evaluate((el) => ({ tone: el.getAttribute('data-tone') as 'day' | 'night', plain: el.hasAttribute('data-plain') }));
+    const { fg, dim } = TONES[tone];
+    const worst = Math.min(...pixels.map((px) => contrastRatio(plain ? fg : alphaOver(fg, dim, px), px)));
+    expect(worst, `credit at ${viewportFraction} of the viewport, day ${await cssVar(page, '--day')}`).toBeGreaterThanOrEqual(TEXT_FLOOR);
+  }
+});
+```
+
+- [ ] **Step 5: Remove the old band maths and its unit tests**
+
+In `tests/unit/daylight.test.ts`, delete:
+- the imports `BAND_END_SVH`, `BAND_START_SVH`, `dayAt`, `wallAt`, `wallBand` and `type DayRegion`;
+- the tests `'wallBand fades the room colour in between 6svh and 16svh'`, `'dayAt holds noon until the first room centre and night after the last'`, `'dayAt eases between the centres that bracket y'`, `'wallAt mirrors the CSS bands: constant inside a room, eased across each band'` and `'the colonnade wall mask uses the same band as wallBand'`;
+- the `regions` constant;
+- `ROOM_DAYS` and `'every text role meets AA on its own room wall'`, which Task 19's whole-day test replaces.
+
+In `src/lib/daylight.ts`, delete `BAND_START_SVH`, `BAND_END_SVH`, `wallBand`, `interface DayRegion`, `dayAt` and `wallAt`.
+
+- [ ] **Step 6: Run the tests to verify they fail**
+
+Run: `npm run typecheck`
+Expected: FAIL in `Scene.tsx` and `useDaylight.ts` (they import the removed names).
+
+Run: `npx playwright test tests/e2e/daylight.spec.ts --project=chromium`
+Expected: FAIL. There is no `[data-daylight-wall]`, and the day does not reach 0.5 exactly in Room II.
+
+- [ ] **Step 7: The fixed wall**
+
+`src/gallery/DaylightWall.tsx`:
+```tsx
+import { Colonnade } from './Colonnade.tsx';
+import styles from './DaylightWall.module.css';
+
+/**
+ * The gallery's wall (spec §4.2): one fixed layer behind the page, coloured by the day. Noon underneath, dusk
+ * and night over it, which only crossfade (--wall-dusk-o, --wall-night-o from useDaylight), so the wall never
+ * repaints. The colonnade light falls on it.
+ */
+export function DaylightWall() {
+  return (
+    <div className={styles.wall} aria-hidden="true" data-decorative="" data-daylight-wall="">
+      <div className={styles.dusk} />
+      <div className={styles.night} />
+      <Colonnade variant="wall" />
+    </div>
+  );
+}
+```
+
+`src/gallery/DaylightWall.module.css`:
+```css
+/* Behind the page: z-index -1 paints it under the in-flow hero (which paints noon itself) and the transparent
+   rooms. The body is transparent, or it would cover this layer. Its z-index makes it a stacking context, so the
+   colonnade's screen blend composites against these wall layers. */
+.wall {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--wall-noon);
+  pointer-events: none;
+}
+
+.dusk,
+.night {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.dusk {
+  background: var(--wall-dusk);
+  opacity: var(--wall-dusk-o, 0);
+}
+
+.night {
+  background: var(--wall-night);
+  opacity: var(--wall-night-o, 0);
+}
+```
+
+In `src/App.tsx`:
+- import `DaylightWall` from `./gallery/DaylightWall.tsx`;
+- render `<DaylightWall />` as the first child of the returned fragment, before the skip link.
+
+In `src/gallery/Colonnade.module.css`, delete the `.wall { mask-image: … }` rule and the comment above it ("Fades in with the room's wall band…"). The wall colonnade now covers the whole screen.
+
+In `src/styles/global.css`, in `body`, delete `background: var(--wall-night);`, and replace its comment with:
+```css
+  /* Transparent: the wall is the fixed DaylightWall layer behind the page (z-index -1), which an opaque body
+     would cover. The canvas (html, above) is noon, for overscroll above the hero. */
+```
+
+- [ ] **Step 8: Transparent rooms, plates in the current wall colour**
+
+`src/gallery/Scene.tsx`:
+- Remove the imports of `rgbChannels`, `toneFor`, `wallBand`, `wallColor` and `Colonnade`.
+- Remove the `first` prop and its doc comment from the props and the destructuring.
+- Replace the `wall` / `room` / `roomStyle` block with:
+```tsx
+  const roomStyle = { zIndex: layer } as CSSProperties;
+```
+- Remove `data-tone={toneFor(scene.day)}` from the `<section>`. useDaylight owns that attribute now. React does not manage it, so a re-render when `settled` flips leaves it alone.
+- Remove `<Colonnade variant="wall" />`.
+
+`src/gallery/Gallery.tsx`: remove the `first={index === 0}` prop.
+
+`src/gallery/Scene.module.css`:
+- In the plate rule (`.text::before, .tomb::before`), change `background: rgb(var(--room-wall));` to:
+```css
+  background: rgb(var(--wall, var(--wall-noon-ch)));
+```
+- In the comment above it, replace "a patch of this room's own wall behind each text block" with "a patch of the current wall (`--wall`, written per frame by useDaylight) behind each text block". Replace "The wall is flat inside a room, so a plate is invisible on its own" with "The wall is one flat colour, so a plate is invisible on its own".
+- Change the comment on `.scene + .scene` to "Sections overlap by 16svh (layout only; the wall is the fixed DaylightWall)".
+
+- [ ] **Step 9: Drive the day from the span**
+
+Replace `src/gallery/useDaylight.ts` with:
+```ts
+import { useCallback, useEffect, useRef } from 'react';
+import { useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
+import { rgbChannels } from '../lib/colour.ts';
+import { dayFromScroll, daylightVars, hourAt, navTone, plainFor, toneFor, wallColor, type DaySpan, type Tone } from '../lib/daylight.ts';
+
+/** Where the day runs (spec §4.1): Room I's top at the viewport's top, Room II centred, Room III's bottom at the viewport's bottom. */
+function measureSpan(rooms: readonly HTMLElement[]): DaySpan {
+  if (rooms.length === 0) return { start: 0, mid: 0, end: 0 };
+  const box = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top + window.scrollY, height: r.height };
+  };
+  const vh = window.innerHeight;
+  const first = box(rooms[0]);
+  const middle = box(rooms[Math.floor(rooms.length / 2)]);
+  const last = box(rooms[rooms.length - 1]);
+  return { start: first.top, mid: middle.top + middle.height / 2 - vh / 2, end: last.top + last.height - vh };
+}
+
+/** Writes the hour into the dial, only when it changes, and replays its fade-in (no reflow: see DayDial.module.css). */
+function showHour(latin: string, english: string): void {
+  const label = document.querySelector<HTMLElement>('[data-hour]');
+  if (!label) return;
+  label.querySelector('[data-hour-latin]')!.textContent = latin;
+  label.querySelector('[data-hour-english]')!.textContent = english;
+  label.dataset.changed = label.dataset.changed === 'a' ? 'b' : 'a';
+}
+
+/**
+ * The day, from scroll (spec §4.1): once per scroll frame, writes daylightVars to <html>, the rooms' text tone,
+ * the nav's backdrop and tone, and the dial's hour. No React state. Under reduced motion the colours, the tone and
+ * the lamp still follow the day; daylightVars holds the stripe and shadow geometry at rest.
+ */
+export function useDaylight(): void {
+  const reduced = useReducedMotion() ?? false;
+  const { scrollY } = useScroll();
+  // Measured in measure() (on resize), so paint never reads layout.
+  const span = useRef<DaySpan>({ start: 0, mid: 0, end: 0 });
+  const rooms = useRef<HTMLElement[]>([]);
+  const navEl = useRef<HTMLElement | null>(null);
+  const textTone = useRef<Tone | null>(null);
+  const textPlain = useRef<boolean | null>(null);
+  const navToneNow = useRef<Tone | null>(null);
+  const hourNow = useRef<string | null>(null);
+
+  const paint = useCallback(
+    (top: number) => {
+      const root = document.documentElement;
+      const day = dayFromScroll(top, span.current);
+      for (const [name, value] of Object.entries(daylightVars(day, reduced))) root.style.setProperty(name, value);
+
+      const tone = toneFor(day);
+      const plain = plainFor(day);
+      if (tone !== textTone.current || plain !== textPlain.current) {
+        textTone.current = tone;
+        textPlain.current = plain;
+        for (const room of rooms.current) {
+          room.dataset.tone = tone;
+          room.toggleAttribute('data-plain', plain);
+        }
+      }
+
+      const nav = navEl.current;
+      if (nav) {
+        const { bg, tone: backdropTone } = navTone(wallColor(day));
+        root.style.setProperty('--nav-bg', rgbChannels(bg));
+        if (backdropTone !== navToneNow.current) {
+          navToneNow.current = backdropTone;
+          nav.dataset.tone = backdropTone;
+        }
+      }
+
+      const hour = hourAt(day);
+      if (hour.latin !== hourNow.current) {
+        hourNow.current = hour.latin;
+        showHour(hour.latin, hour.english);
+      }
+    },
+    [reduced],
+  );
+
+  useEffect(() => {
+    const measure = () => {
+      rooms.current = Array.from(document.querySelectorAll<HTMLElement>('[data-scene]'));
+      span.current = measureSpan(rooms.current);
+      navEl.current = document.querySelector<HTMLElement>('[data-nav]');
+      // Re-apply the tone to the (possibly new) room elements.
+      textTone.current = null;
+      paint(window.scrollY);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    // The span depends on the viewport height too (the mobile URL bar), which does not resize the body.
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [paint]);
+
+  useMotionValueEvent(scrollY, 'change', paint);
+}
+```
+
+- [ ] **Step 10: Run everything**
+
+Run: `npm run typecheck && npm run lint && npm run test:unit`
+Expected: all pass.
+
+Run: `npm run test:e2e`
+Expected: all pass on chromium, webkit and iphone, apart from the known skips (the iphone nav-anchors test, and the webkit/iphone real-Tab tests).
+
+If a test outside the files above fails because it assumed per-room walls or region-centre days, fix the test:
+- read `--wall` instead of `--room-wall`;
+- use `scrollToEndOfDay` where it needs exact night;
+- record each such change in your report.
+
+Never loosen an AA assertion at a room's reading position. If one fails, stop and report it.
+
+- [ ] **Step 11: Look at it**
+
+Run `npm run dev`. Scroll slowly from the cover to the end of Room III at 1440×900 and at 390×844. Then save screenshots to `.superpowers/sdd/2026-12-03-ovidius-exhibition/shots/t20-*.png` at day ≈ 0, 0.25, 0.5, 0.75 and 1. Check:
+- there are no bands or seams between rooms;
+- the stripes cover the whole screen and move continuously;
+- the plates never show as boxes (if one does, report it with the screenshot);
+- the nav backdrop matches the wall.
+
+- [ ] **Step 12: Checkpoint (no commit)**
+
+Stop and report, with the screenshots' paths. The owner commits (suggested: `feat: one continuous wall for the whole day`).
+
+---
+
+### Task 21: The slim picture lamp that lights the painting
+
+**Files:**
+- Modify: `src/gallery/ArtPlane.tsx`, `src/gallery/ArtPlane.module.css`
+- Test: `tests/e2e/art-light.spec.ts`
+
+**Interfaces:**
+- Consumes: `--lamp` (unchanged curve, from `daylightVars`); `--brass`, `--moulding` and `--lamp-warm` (on `.mount`); `scrollToEndOfDay`, `centreOn` and `cssVar` (helpers).
+- Produces:
+  - `[data-lamp]`, now the slim tube: its `::before` is the mounting block and its `::after` the lit slot;
+  - four `[data-lamp-light]` layers inside each painting's plane, before the hotspots: dim, wash, scallops and haze.
+
+- [ ] **Step 1: Write the failing E2E tests**
+
+In `tests/e2e/art-light.spec.ts`:
+
+(a) Add a helper below `maxChannelDifference`:
+```ts
+/** Mean luma (0-255, Rec. 709 weights on the encoded values) of a PNG screenshot. */
+async function meanLuma(page: Page, png: Buffer): Promise<number> {
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, img.width, img.height).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    return sum / (d.length / 4);
+  }, png.toString('base64'));
+}
+```
+
+(b) Replace the test `'nothing tints the canvas'`:
+- rename it `'by day and at dusk nothing tints the canvas'`;
+- loop over `['ars-amatoria', 'apollo-daphne']` only;
+- delete the `if (scene === 'pyramus-thisbe') { … }` block;
+- add `[data-lamp-light]` to the hidden selector list:
+```ts
+      content: '[data-colonnade], [data-pool], [data-glint], [data-cast], [data-lamp], [data-lamp-light] { visibility: hidden !important; }',
+```
+Also add, before the screenshots:
+```ts
+    await expect.poll(() => cssVar(page, '--lamp')).toBe('0');
+```
+
+(c) Replace `'the lamp is off by day and on at night'` with:
+```ts
+test('the lamp is off by day and on at night: its light layers and its lit slot', async ({ page }) => {
+  await page.goto('/');
+  await centreOn(page, '#scene-ars-amatoria');
+  await expect.poll(() => cssVar(page, '--lamp')).toBe('0');
+  for (const layer of await page.locator('#scene-ars-amatoria [data-lamp-light]').all()) {
+    await expect(layer).toHaveCSS('opacity', '0');
+  }
+  await scrollToEndOfDay(page);
+  await expect.poll(() => cssVar(page, '--lamp')).toBe('1');
+  const layers = page.locator('#scene-pyramus-thisbe [data-lamp-light]');
+  await expect(layers).toHaveCount(4);
+  for (const layer of await layers.all()) {
+    await expect(layer).toHaveCSS('opacity', '1');
+    await expect(layer).toHaveAttribute('aria-hidden', 'true');
+    await expect(layer).toHaveCSS('pointer-events', 'none');
+  }
+  const slot = await page.locator('#scene-pyramus-thisbe [data-lamp]').evaluate((el) => Number(getComputedStyle(el, '::after').opacity));
+  expect(slot).toBe(1);
+});
+```
+
+(d) Add:
+```ts
+test('the lamp is a slim brass bar standing on the top rail, about half the frame wide', async ({ page }) => {
+  await page.goto('/');
+  for (const mount of await page.locator('[data-mount]').all()) {
+    const m = (await mount.boundingBox())!;
+    const lamp = mount.locator('[data-lamp]');
+    const tube = (await lamp.boundingBox())!;
+    expect(tube.width / m.width).toBeGreaterThan(0.5);
+    expect(tube.width / m.width).toBeLessThan(0.62);
+    expect(Math.abs(tube.x + tube.width / 2 - (m.x + m.width / 2))).toBeLessThanOrEqual(1);
+    expect(tube.height).toBeLessThanOrEqual(12);
+    expect(tube.y + tube.height).toBeLessThanOrEqual(m.y);
+    // The block reaches down from the tube onto the top rail (inside the 8px moulding), so the lamp is attached.
+    const block = await lamp.evaluate((el) => {
+      const s = getComputedStyle(el, '::before');
+      return { top: parseFloat(s.top), height: parseFloat(s.height) };
+    });
+    const blockBottom = tube.y + block.top + block.height;
+    expect(blockBottom).toBeGreaterThan(m.y);
+    expect(blockBottom).toBeLessThanOrEqual(m.y + 8);
+  }
+});
+
+test('at night the lamp lights the canvas: brighter under the bar, darker at its foot', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const frame = page.locator('#scene-pyramus-thisbe [data-frame]');
+  await centreOn(page, '#scene-pyramus-thisbe [data-frame]');
+  await expect.poll(async () => Number(await cssVar(page, '--lamp'))).toBeGreaterThan(0.5);
+  // Full power for the measurement, with the canvas framed on screen. (The day's own path to --lamp 1 is checked
+  // above.) Nothing scrolls after this, so useDaylight does not overwrite it.
+  await page.evaluate(() => document.documentElement.style.setProperty('--lamp', '1'));
+  await frame.locator('img').evaluate((el) => (el as HTMLImageElement).decode());
+  const box = (await frame.boundingBox())!;
+  const navBottom = (await page.locator('[data-nav]').boundingBox())!.height + 4;
+  const band = (from: number) => {
+    const y = Math.max(box.y + box.height * from, navBottom);
+    return { x: box.x + box.width * 0.3, y, width: box.width * 0.4, height: box.height * 0.1 };
+  };
+  const raf = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await raf();
+  const litTop = await meanLuma(page, await page.screenshot({ clip: band(0.03) }));
+  const litFoot = await meanLuma(page, await page.screenshot({ clip: band(0.86) }));
+  const hide = await page.addStyleTag({ content: '[data-lamp-light] { visibility: hidden !important; }' });
+  await raf();
+  const bareTop = await meanLuma(page, await page.screenshot({ clip: band(0.03) }));
+  const bareFoot = await meanLuma(page, await page.screenshot({ clip: band(0.86) }));
+  await hide.evaluate((el) => (el as Element).remove());
+  expect(litTop, 'the light under the bar brightens the canvas').toBeGreaterThan(bareTop + 8);
+  expect(litFoot, 'the canvas foot sinks into the night').toBeLessThan(bareFoot - 8);
+});
+```
+Import `scrollToEndOfDay` from `./helpers.ts`.
+
+- [ ] **Step 2: Run the tests to verify they fail**
+
+Run: `npx playwright test tests/e2e/art-light.spec.ts --project=chromium`
+Expected: FAIL. There are no `[data-lamp-light]` layers, and the old lamp is 22% wide.
+
+- [ ] **Step 3: The tube and its light**
+
+`src/gallery/ArtPlane.tsx`: inside the `motion.div` plane, right after the `glow` `motion.div` and before the hotspots, add:
+```tsx
+          <div className={styles.lampDim} aria-hidden="true" data-lamp-light="" />
+          <div className={styles.lampWash} aria-hidden="true" data-lamp-light="" />
+          <div className={styles.lampScallops} aria-hidden="true" data-lamp-light="" />
+          <div className={styles.lampHaze} aria-hidden="true" data-lamp-light="" />
+```
+Leave `<span className={styles.lamp} aria-hidden="true" data-lamp="" />` where it is.
+
+`src/gallery/ArtPlane.module.css`:
+- Replace the `.lamp` rule, the `.lamp::after` rule and the comments above each with the following.
+- Keep `.pool` and `.glint`: they are the wall pool and the warm top rail.
+
+```css
+/* The picture light (spec §4.3): a slim brass tube on one short block that stands on the frame's top rail.
+   Plain brass by day; from late evening (--lamp) the slot along its underside glows. */
+.lamp {
+  position: absolute;
+  top: -1.15rem;
+  left: 50%;
+  z-index: 1;
+  width: 56%;
+  height: 0.6rem;
+  translate: -50% 0;
+  border-radius: 0.3rem;
+  background: linear-gradient(
+    color-mix(in srgb, var(--brass) 45%, white),
+    var(--brass) 50%,
+    color-mix(in srgb, var(--brass) 45%, black)
+  );
+  box-shadow: 0 0.12rem 0.3rem color-mix(in srgb, black 45%, transparent);
+  pointer-events: none;
+}
+
+/* The mounting block: from the tube's underside down onto the top rail (half the moulding deep). */
+.lamp::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1.4rem;
+  height: calc(0.55rem + var(--moulding) / 2);
+  translate: -50% 0;
+  border-radius: 0 0 0.1rem 0.1rem;
+  background: color-mix(in srgb, var(--brass) 35%, black);
+}
+
+/* The lit slot along the tube's underside. */
+.lamp::after {
+  content: '';
+  position: absolute;
+  inset: auto 6% 0.08rem;
+  height: 0.16rem;
+  border-radius: 0.1rem;
+  background: color-mix(in srgb, var(--lamp-warm) 40%, white);
+  box-shadow: 0 0.15rem 0.5rem color-mix(in srgb, var(--lamp-warm) 80%, transparent);
+  opacity: var(--lamp, 0);
+}
+
+/* The lamp's light on the canvas (spec §4.3), only while it is on. Fixed layers that only fade, each promoted,
+   so nothing repaints per frame. Each blends with the painting itself, so each carries the opacity: one wrapper
+   with opacity would isolate the blends. They sit below the hotspots. The bar spans 22%–78% of the frame. */
+.lampDim,
+.lampWash,
+.lampScallops,
+.lampHaze {
+  position: absolute;
+  inset: 0;
+  opacity: var(--lamp, 0);
+  will-change: opacity;
+  pointer-events: none;
+}
+
+/* Away from the lamp the canvas sinks into the night. */
+.lampDim {
+  background: radial-gradient(80% 95% at 50% -10%, transparent 30%, rgb(10 6 4 / 0.55) 75%, rgb(10 6 4 / 0.78));
+}
+
+/* The warm light itself: brightest just under the bar, falling off down the canvas. */
+.lampWash {
+  background: radial-gradient(75% 85% at 50% -8%, rgb(255 226 170), rgb(255 226 170 / 0.4) 45%, transparent 75%);
+  mix-blend-mode: soft-light;
+}
+
+/* One cone per bulb, so the light's lower edge is scalloped. */
+.lampScallops {
+  background:
+    radial-gradient(15% 62% at 23% -4%, rgb(255 214 140 / 0.62), rgb(255 214 140 / 0.22) 55%, transparent 80%),
+    radial-gradient(15% 72% at 41% -4%, rgb(255 214 140 / 0.62), rgb(255 214 140 / 0.22) 55%, transparent 80%),
+    radial-gradient(15% 72% at 59% -4%, rgb(255 214 140 / 0.62), rgb(255 214 140 / 0.22) 55%, transparent 80%),
+    radial-gradient(15% 62% at 77% -4%, rgb(255 214 140 / 0.62), rgb(255 214 140 / 0.22) 55%, transparent 80%);
+  mix-blend-mode: screen;
+}
+
+/* A faint grainy haze in the air under the bar: a noise texture (drawn once) in a cone that widens downward. */
+.lampHaze {
+  inset: 0 15% auto;
+  height: min(40%, 5rem);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .88 0 0 0 0 .62 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 228 175 / 0.16), rgb(255 228 175 / 0.16));
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+  mask-image: linear-gradient(#000, transparent);
+  mix-blend-mode: screen;
+}
+```
+
+- [ ] **Step 4: Run the tests to verify they pass**
+
+Run: `npx playwright test tests/e2e/art-light.spec.ts`
+Expected: PASS on all three projects.
+
+If `'at night the lamp lights the canvas'` fails by a small margin:
+- raise the scallop alpha (0.62) or the dim's darkest stop (0.78), in steps of 0.05;
+- never lower the test's margin of 8;
+- report what you changed.
+
+- [ ] **Step 5: Run everything**
+
+Run: `npm run typecheck && npm run lint && npm run test:unit && npm run test:e2e`
+Expected: all pass, apart from the known skips.
+
+- [ ] **Step 6: Look at it**
+
+Run `npm run dev`. Save screenshots to `.superpowers/sdd/2026-12-03-ovidius-exhibition/shots/t21-*.png`:
+- Room I at noon (the plain bar);
+- Room III at the end of the day (lit), at 1440×900 and 390×844;
+- the hotspots over the lit Thisbe.
+
+Compare them with the approved sketch, `.superpowers/brainstorm/19204-1796401750/content/lamp-v5.html`, option 2. Check:
+- the bar sits on the rail;
+- the light falls onto the painting with a scalloped edge;
+- the haze is faint;
+- the hotspot rings and labels stay readable.
+
+- [ ] **Step 7: Checkpoint (no commit)**
+
+Stop and report, with the screenshots' paths. The owner commits (suggested: `feat: slim picture lamp that lights the painting`).
+
+---
+
+### Task 22: Verification and the owner's look
+
+**Files:**
+- Create (git-ignored, not part of the site): `.superpowers/sdd/2026-12-03-ovidius-exhibition/perf-scroll.mjs`
+
+- [ ] **Step 1: Clean install and full checks**
+
+Run:
+```bash
+rm -rf node_modules dist
+npm ci
+npm run typecheck && npm run lint && npm run test:unit && npm run test:e2e && npm run build
+```
+Expected:
+- every command succeeds, apart from the known e2e skips;
+- the JS bundle (gzip, as printed by `vite build`) is under 250 KiB.
+
+- [ ] **Step 2: Release check**
+
+Run: `npm run check:release`
+Expected: FAIL, listing only the 19 student inputs that were already open. Anything new on the list is a bug.
+
+- [ ] **Step 3: Scroll performance**
+
+`.superpowers/sdd/2026-12-03-ovidius-exhibition/perf-scroll.mjs`:
+```js
+// Scrolls the built site top to bottom in Chromium at 4x CPU throttle and reports long tasks and frame times.
+// Usage: npm run build && npx vite preview --port 4174 & node .superpowers/sdd/2026-12-03-ovidius-exhibition/perf-scroll.mjs
+import { chromium } from 'playwright';
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const cdp = await page.context().newCDPSession(page);
+await page.goto('http://localhost:4174/');
+await page.waitForLoadState('networkidle');
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+await page.evaluate(() => {
+  window.__long = [];
+  new PerformanceObserver((list) => window.__long.push(...list.getEntries().map((e) => e.duration))).observe({ type: 'longtask', buffered: false });
+  window.__frames = [];
+  let last = performance.now();
+  const tick = (now) => {
+    window.__frames.push(now - last);
+    last = now;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+const height = await page.evaluate(() => document.documentElement.scrollHeight);
+for (let y = 0; y < height; y += 120) {
+  await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(16);
+}
+const { long, frames } = await page.evaluate(() => ({ long: window.__long, frames: window.__frames.slice(5) }));
+frames.sort((a, b) => a - b);
+const p = (q) => frames[Math.floor(frames.length * q)].toFixed(1);
+console.log(JSON.stringify({ longTasks: long.length, longestTask: Math.max(0, ...long).toFixed(1), frames: frames.length, p50: p(0.5), p95: p(0.95), over33ms: frames.filter((f) => f > 33.4).length }));
+await browser.close();
+```
+
+Run it:
+```bash
+npm run build && (npx vite preview --port 4174 --strictPort &) && sleep 2 && node .superpowers/sdd/2026-12-03-ovidius-exhibition/perf-scroll.mjs; pkill -f "vite preview --port 4174"
+```
+
+Expected:
+- `longTasks` is 0;
+- `p95` and `over33ms` are no worse than the Task 19 Step 0 baseline by more than 20%.
+
+If they are worse:
+1. Record a Chromium performance trace of the same scroll.
+2. Report the paint and composite cost of the plates (`--wall`) and the lamp layers.
+3. Do not change the design. Report to the owner with the numbers.
+
+- [ ] **Step 4: Screenshots for the owner**
+
+Save these to `.superpowers/sdd/2026-12-03-ovidius-exhibition/shots/final-*.png`, at 1440×900 and 390×844:
+- the scroll at day ≈ 0, 0.15, 0.25, 0.35, 0.5, 0.75 and 1;
+- Room III lit at the end of the day.
+
+Read the screenshots yourself before reporting.
+
+- [ ] **Step 5: Final checkpoint (no commit)**
+
+Report to the owner:
+- the test results and the bundle size;
+- the performance numbers against the baseline;
+- the screenshot paths;
+- the owner-taste items:
+  - the pace (two steady rates meeting at Room II);
+  - the plain-text stretch, where kickers lose their brass between day 0.08 and 0.44;
+  - the strength of the haze;
+- the manual checks: a real iPhone in Safari (the fixed wall while the URL bar collapses), VoiceOver, and macOS Reduce Motion (the colours still change, the stripes hold still).
+
+The owner commits.
