@@ -49,27 +49,48 @@
   pointer-events: none;
 }
 
-/* The brass picture light: visible by day, lit at night. */
+/* The picture light (spec §4.3): a slim brass tube on one short block that stands on the frame's top rail.
+   Plain brass by day; from late evening (--lamp) the slot along its underside glows. */
 .lamp {
   position: absolute;
-  top: -0.9rem;
+  top: -1.15rem;
   left: 50%;
-  width: clamp(4rem, 22%, 9rem);
-  height: 0.55rem;
+  z-index: 1;
+  width: 56%;
+  height: 0.6rem;
   translate: -50% 0;
-  border-radius: 0.15rem 0.15rem 0.5rem 0.5rem;
-  background: linear-gradient(color-mix(in srgb, var(--brass) 75%, white), color-mix(in srgb, var(--brass) 65%, black));
-  box-shadow: 0 0.15rem 0.35rem color-mix(in srgb, black 45%, transparent);
+  border-radius: 0.3rem;
+  background: linear-gradient(
+    color-mix(in srgb, var(--brass) 45%, white),
+    var(--brass) 50%,
+    color-mix(in srgb, var(--brass) 45%, black)
+  );
+  box-shadow: 0 0.12rem 0.3rem color-mix(in srgb, black 45%, transparent);
   pointer-events: none;
 }
 
-/* Its glow reaches down to the canvas's top edge and stops there. */
+/* The mounting block: from the tube's underside down onto the top rail (half the moulding deep). */
+.lamp::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1.4rem;
+  height: calc(0.55rem + var(--moulding) / 2);
+  translate: -50% 0;
+  border-radius: 0 0 0.1rem 0.1rem;
+  background: color-mix(in srgb, var(--brass) 35%, black);
+}
+
+/* The lit slot along the tube's underside. */
 .lamp::after {
   content: '';
   position: absolute;
-  inset: 100% -10% auto;
-  height: calc(0.35rem + var(--moulding));
-  background: radial-gradient(50% 100% at 50% 0, color-mix(in srgb, var(--lamp-warm) 90%, transparent), transparent);
+  inset: auto 6% 0.08rem;
+  height: 0.16rem;
+  border-radius: 0.1rem;
+  background: color-mix(in srgb, var(--lamp-warm) 40%, white);
+  box-shadow: 0 0.15rem 0.5rem color-mix(in srgb, var(--lamp-warm) 80%, transparent);
   opacity: var(--lamp, 0);
 }
 
@@ -125,6 +146,56 @@
   background: radial-gradient(120% 60% at 50% -10%, rgb(255 236 200 / 0.18), transparent 60%);
   mix-blend-mode: soft-light;
   pointer-events: none;
+}
+
+/* The lamp's light on the canvas (spec §4.3), only while it is on. Fixed layers that only fade, each promoted,
+   so nothing repaints per frame. Each blends with the painting itself, so each carries the opacity: one wrapper
+   with opacity would isolate the blends. They sit below the hotspots. The bar spans 22%–78% of the frame. */
+.lampDim,
+.lampWash,
+.lampScallops,
+.lampHaze {
+  position: absolute;
+  inset: 0;
+  opacity: var(--lamp, 0);
+  will-change: opacity;
+  pointer-events: none;
+}
+
+/* Away from the lamp the canvas sinks into the night. */
+.lampDim {
+  background: radial-gradient(80% 95% at 50% -10%, transparent 30%, rgb(10 6 4 / 0.55) 75%, rgb(10 6 4 / 0.78));
+}
+
+/* The warm light itself: brightest just under the bar, falling off down the canvas. */
+.lampWash {
+  background: radial-gradient(75% 85% at 50% -8%, rgb(255 226 170), rgb(255 226 170 / 0.4) 45%, transparent 75%);
+  mix-blend-mode: soft-light;
+}
+
+/* One cone per bulb, so the light's lower edge is scalloped. Each cone is a half-ellipse hung from the bar, sized
+   from the frame's width (cqi) rather than its height, so the four lobes stay short and distinct on a tall portrait
+   canvas as well as on a wide one. Each stays bright to near its rim, so every lobe has an edge. */
+.lampScallops {
+  background:
+    radial-gradient(11% 22cqi at 23% -2%, rgb(255 214 140 / 0.72), rgb(255 214 140 / 0.42) 70%, transparent 92%),
+    radial-gradient(11% 28cqi at 41% -2%, rgb(255 214 140 / 0.72), rgb(255 214 140 / 0.42) 70%, transparent 92%),
+    radial-gradient(11% 28cqi at 59% -2%, rgb(255 214 140 / 0.72), rgb(255 214 140 / 0.42) 70%, transparent 92%),
+    radial-gradient(11% 22cqi at 77% -2%, rgb(255 214 140 / 0.72), rgb(255 214 140 / 0.42) 70%, transparent 92%);
+  mix-blend-mode: screen;
+}
+
+/* A faint grainy haze in the air under the bar: a noise texture (drawn once) in a cone that widens downward. The cone
+   is a soft mask (a conic gradient from the bar's centre, faded down its length), so it has no hard edges. */
+.lampHaze {
+  inset: 0 0 auto;
+  height: min(40%, 6rem);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .68 0 0 0 2 -.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E"),
+    linear-gradient(rgb(255 228 175 / 0.07), rgb(255 228 175 / 0.07));
+  mask-image: linear-gradient(#000, transparent), conic-gradient(from 105deg at 50% 0, transparent, #000 45deg, #000 105deg, transparent 150deg);
+  mask-composite: intersect;
+  mix-blend-mode: screen;
 }
 
 .hotspot {

@@ -43,6 +43,10 @@ export function ArtPlane({ scene, frameRef, scale, shade, glow, onOpen }: ArtPla
           )}
           <motion.div className={styles.shade} style={{ opacity: shade }} aria-hidden="true" />
           <motion.div className={styles.glow} style={{ opacity: glow }} aria-hidden="true" />
+          <div className={styles.lampDim} aria-hidden="true" data-lamp-light="" />
+          <div className={styles.lampWash} aria-hidden="true" data-lamp-light="" />
+          <div className={styles.lampScallops} aria-hidden="true" data-lamp-light="scallops" />
+          <div className={styles.lampHaze} aria-hidden="true" data-lamp-light="haze" />
           {scene.hotspots.map((h) => {
             const title = getWork(h.work).title;
             return (

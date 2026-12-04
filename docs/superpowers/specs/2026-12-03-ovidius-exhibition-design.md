@@ -43,7 +43,7 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
 
 ### 4.1 The day
 - **One number, the day:** 0 = noon, 0.5 = dusk, 1 = night. The rooms' kickers keep their hours: Room I MERIDIES, Room II VESPER, Room III NOX.
-- **The day is continuous (revised 2026-12-04):** while the cover (hero) is on screen it is noon. From the moment the viewport's top edge reaches Room I's top edge, the day advances **linearly with scroll, at one steady rate, with no resting places**, until Room III's bottom edge reaches the viewport's bottom edge: full night (1). Bibliotheca, Fontes and the colophon sit in the night. With each room's text centred on screen, the day is close to its room's hour (about 0.05, 0.5 and 0.95). The day drives the wall, the text tone, the light, the lamp, the shadows, the nav, the dial and the hour.
+- **The day is continuous (revised 2026-12-04):** while the cover (hero) is on screen it is noon. From the moment the viewport's top edge reaches Room I's top edge, the day advances **linearly with scroll, with no resting places**, until Room III's bottom edge reaches the viewport's bottom edge: full night (1). It moves at two steady rates that meet at dusk (0.5) when Room II is centred on screen: one rate from noon to that point, another from there to night. Bibliotheca, Fontes and the colophon sit in the night. With each room centred on screen, the day is close to its room's hour (Room I early afternoon, Room II exactly 0.5, Room III near 0.9 or later). The day drives the wall, the text tone, the light, the lamp, the shadows, the nav, the dial and the hour.
 - **Hours** (shown in the nav; matched to the scene kickers):
 
   | Day | Latin | English |
@@ -90,6 +90,7 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
 | Token | Value | Use |
 |---|---|---|
 | `--wall-noon` | `#c8ba9e` | Wall: hero, Room I, page top |
+| `--wall-dusk` | `#462616` | Wall at dusk (0.5): Room II centred |
 | `--wall-night` | `#0f0a0e` | Wall: below Room III |
 | `--marble` | `#e9dfc9` | Night-tone text |
 | `--marble-dim` | `rgb(233 223 201 / .68)` | Night-tone secondary text |

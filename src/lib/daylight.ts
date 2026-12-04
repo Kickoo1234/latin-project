@@ -1,5 +1,5 @@
 import { alphaOver, contrastRatio, mixRgb, rgbChannels, type Rgb } from './colour.ts';
-import { lerp, smoothstep } from './motion-math.ts';
+import { clamp, lerp, smoothstep } from './motion-math.ts';
 
 /** The day runs 0 (noon) → 0.5 (dusk) → 1 (night). */
 export type Day = number;
@@ -27,11 +27,34 @@ export const NAV_LINK_ALPHA = 0.85;
 /** WCAG AA for normal-size text. */
 export const AA = 4.5;
 
-/** Each room's wall band (where its colour fades in over the room before), in svh from the room's top edge. */
-export const BAND_START_SVH = 6;
-export const BAND_END_SVH = 16;
-
 export const toneFor = (day: Day): Tone => (day < 0.25 ? 'day' : 'night');
+
+/**
+ * Where the day runs (spec §4.1), as the viewport's top edge in document px: noon at `start` (Room I's top
+ * reaches the viewport's top: the cover has gone), dusk at `mid` (Room II centred), night at `end` (Room III's
+ * bottom reaches the viewport's bottom).
+ */
+export interface DaySpan {
+  start: number;
+  mid: number;
+  end: number;
+}
+
+/** The day for a scroll position: never resting between start and end, one steady rate in each half. */
+export function dayFromScroll(top: number, { start, mid, end }: DaySpan): Day {
+  if (top <= start) return 0;
+  if (top >= end) return 1;
+  if (top <= mid) return 0.5 * clamp((top - start) / (mid - start));
+  return 0.5 + 0.5 * clamp((top - mid) / (end - mid));
+}
+
+/** Between these days the wall is a middle brown: dim text and accents take the full text colour (spec §4.2). */
+export const PLAIN_FROM = 0.08;
+export const PLAIN_TO = 0.44;
+export const plainFor = (day: Day): boolean => day > PLAIN_FROM && day < PLAIN_TO;
+
+/** The weakest text contrast allowed anywhere in the day: the dip the owner accepted (spec §4.4). AA holds outside it. */
+export const TEXT_FLOOR = 3;
 
 const s1 = (day: Day) => smoothstep(day / 0.5);
 const s2 = (day: Day) => smoothstep((day - 0.5) / 0.5);
@@ -41,52 +64,6 @@ const arc = (a: number, b: number, c: number, day: Day) => (day < 0.5 ? lerp(a, 
 /** Wall colour for any point in the day. Rooms use 0, 0.5 and 1 exactly. */
 export function wallColor(day: Day): Rgb {
   return day < 0.5 ? mixRgb(WALL.noon, WALL.dusk, s1(day)) : mixRgb(WALL.dusk, WALL.night, s2(day));
-}
-
-/** CSS background for a room: transparent above the band, the room's wall below it, smoothstep-eased between. */
-export function wallBand(c: Rgb): string {
-  const ch = rgbChannels(c);
-  const span = BAND_END_SVH - BAND_START_SVH;
-  const stops = [0, 0.25, 0.5, 0.75, 1].map((k) => {
-    const a = smoothstep(k);
-    const at = +(BAND_START_SVH + span * k).toFixed(2);
-    return `rgb(${ch} / ${+a.toFixed(3)}) ${at}svh`;
-  });
-  return `linear-gradient(to bottom, ${stops.join(', ')})`;
-}
-
-export interface DayRegion {
-  /** Document y of the region's top edge, in px. */
-  top: number;
-  height: number;
-  day: Day;
-}
-
-/** The day at document position y: eased between the centres of the regions that bracket it. */
-export function dayAt(y: number, regions: readonly DayRegion[]): Day {
-  if (regions.length === 0) return 0;
-  const centre = (r: DayRegion) => r.top + r.height / 2;
-  if (y <= centre(regions[0])) return regions[0].day;
-  for (let i = 1; i < regions.length; i++) {
-    const a = regions[i - 1];
-    const b = regions[i];
-    if (y <= centre(b)) {
-      const span = centre(b) - centre(a);
-      return span > 0 ? lerp(a.day, b.day, smoothstep((y - centre(a)) / span)) : b.day;
-    }
-  }
-  return regions[regions.length - 1].day;
-}
-
-/** The wall colour actually painted at document y (mirrors wallBand: each room fades in over the one before). */
-export function wallAt(y: number, regions: readonly DayRegion[], svhPx: number): Rgb {
-  let c: Rgb = WALL.noon;
-  for (const r of regions) {
-    const start = r.top + BAND_START_SVH * svhPx;
-    const span = (BAND_END_SVH - BAND_START_SVH) * svhPx;
-    c = mixRgb(c, wallColor(r.day), smoothstep((y - start) / span));
-  }
-  return c;
 }
 
 export interface Hour {
@@ -130,8 +107,9 @@ export const REST_GEOMETRY = {
 const fixed = (v: number, digits = 4) => (+v.toFixed(digits)).toString();
 
 /**
- * Every per-frame CSS custom property the daylight drives, for one point in the day.
- * Colours are never animated: the three colonnade layers (noon, dusk, night) are fixed and crossfade.
+ * Every per-frame CSS custom property the daylight drives, for one point in the day. Two colours change per
+ * frame: `--wall` (the text plates) and the nav backdrop, written by useDaylight. The wall itself and the
+ * colonnade crossfade fixed layers.
  */
 export function daylightVars(day: Day, reduced: boolean): Record<string, string> {
   const strength = arc(0.4, 0.44, 0.11, day);
@@ -140,6 +118,11 @@ export function daylightVars(day: Day, reduced: boolean): Record<string, string>
   const vars: Record<string, string> = {
     // A test hook: the e2e specs read it, and no CSS does (the dial uses --dial-p).
     '--day': fixed(day),
+    // The wall: noon under dusk (opacity s1) under night (opacity s2) paints exactly wallColor (DaylightWall).
+    '--wall-dusk-o': fixed(s1(day)),
+    '--wall-night-o': fixed(s2(day)),
+    // The same colour as channels, for the text plates (Scene.module.css).
+    '--wall': rgbChannels(wallColor(day)),
     '--col-noon': fixed(strength * (1 - s1(day))),
     '--col-dusk': fixed(strength * s1(day) * (1 - s2(day))),
     '--col-night': fixed(strength * s2(day)),

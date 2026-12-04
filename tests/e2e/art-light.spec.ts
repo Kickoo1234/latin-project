@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { alphaOver, contrastRatio, type Rgb } from '../../src/lib/colour.ts';
-import { AA, TONES } from '../../src/lib/daylight.ts';
-import { centreOn, cssVar } from './helpers.ts';
+import { AA, TEXT_FLOOR, TONES } from '../../src/lib/daylight.ts';
+import { centreOn, cssVar, scrollToEndOfDay } from './helpers.ts';
 
 test('each painting sits in an 8px moulding', async ({ page }) => {
   await page.goto('/');
@@ -40,25 +40,33 @@ async function maxChannelDifference(page: Page, a: Buffer, b: Buffer): Promise<n
   }, [a.toString('base64'), b.toString('base64')]);
 }
 
+/** Mean luma (0-255, Rec. 709 weights on the encoded values) of a PNG screenshot. */
+async function meanLuma(page: Page, png: Buffer): Promise<number> {
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, img.width, img.height).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    return sum / (d.length / 4);
+  }, png.toString('base64'));
+}
+
 /** Chromium re-samples a painting by up to 3 levels when the layers above it are removed (see below). */
 const RESAMPLING_NOISE = 4;
 
-const ROOMS = ['ars-amatoria', 'apollo-daphne', 'pyramus-thisbe'] as const;
-
-test('nothing tints the canvas', async ({ page }) => {
+test('by day and at dusk nothing tints the canvas', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  for (const scene of ROOMS) {
+  for (const scene of ['ars-amatoria', 'apollo-daphne']) {
     await centreOn(page, `#scene-${scene}`);
-    if (scene === 'pyramus-thisbe') {
-      await expect.poll(async () => Number(await cssVar(page, '--lamp'))).toBeGreaterThan(0.9);
-      // Put the frame's top edge below the nav + 60px, so the clip below covers the canvas's top edge, where the
-      // lamp's glow is designed to stop (the one place a tint would show).
-      const clearTop = (await page.locator('[data-nav]').boundingBox())!.height + 60;
-      const frameTop = (await page.locator(`#scene-${scene} [data-frame]`).boundingBox())!.y;
-      await page.evaluate((dy) => window.scrollBy(0, dy), frameTop - clearTop);
-      await expect.poll(async () => (await page.locator(`#scene-${scene} [data-frame]`).boundingBox())!.y).toBeGreaterThanOrEqual(clearTop - 1);
-    }
+    await expect.poll(() => cssVar(page, '--lamp')).toBe('0');
     const img = page.locator(`#scene-${scene} [data-frame] img`);
     await img.evaluate((el) => (el as HTMLImageElement).decode());
     await expect(img).toHaveCSS('filter', 'none');
@@ -74,7 +82,7 @@ test('nothing tints the canvas', async ({ page }) => {
     await raf();
     const lit = await page.screenshot({ clip });
     const hide = await page.addStyleTag({
-      content: '[data-colonnade], [data-pool], [data-glint], [data-cast], [data-lamp] { visibility: hidden !important; }',
+      content: '[data-colonnade], [data-pool], [data-glint], [data-cast], [data-lamp], [data-lamp-light] { visibility: hidden !important; }',
     });
     await raf();
     const bare = await page.screenshot({ clip });
@@ -87,22 +95,117 @@ test('nothing tints the canvas', async ({ page }) => {
   }
 });
 
-test('the lamp is off by day and on at night', async ({ page }) => {
+test('the lamp is off by day and on at night: its light layers and its lit slot', async ({ page }) => {
   await page.goto('/');
   await centreOn(page, '#scene-ars-amatoria');
   await expect.poll(() => cssVar(page, '--lamp')).toBe('0');
-  await centreOn(page, '#scene-pyramus-thisbe');
-  await expect.poll(async () => Number(await cssVar(page, '--lamp'))).toBeGreaterThan(0.9);
-  const lamp = page.locator('#scene-pyramus-thisbe [data-lamp]');
-  const glow = await lamp.evaluate((el) => Number(getComputedStyle(el, '::after').opacity));
-  expect(glow).toBeGreaterThan(0.9);
+  for (const layer of await page.locator('#scene-ars-amatoria [data-lamp-light]').all()) {
+    await expect(layer).toHaveCSS('opacity', '0');
+  }
+  await scrollToEndOfDay(page);
+  await expect.poll(() => cssVar(page, '--lamp')).toBe('1');
+  const layers = page.locator('#scene-pyramus-thisbe [data-lamp-light]');
+  await expect(layers).toHaveCount(4);
+  for (const layer of await layers.all()) {
+    await expect(layer).toHaveCSS('opacity', '1');
+    await expect(layer).toHaveAttribute('aria-hidden', 'true');
+    await expect(layer).toHaveCSS('pointer-events', 'none');
+  }
+  const slot = await page.locator('#scene-pyramus-thisbe [data-lamp]').evaluate((el) => Number(getComputedStyle(el, '::after').opacity));
+  expect(slot).toBe(1);
+});
+
+test('the lamp is a slim brass bar standing on the top rail, about half the frame wide', async ({ page }) => {
+  await page.goto('/');
+  for (const mount of await page.locator('[data-mount]').all()) {
+    const m = (await mount.boundingBox())!;
+    const lamp = mount.locator('[data-lamp]');
+    const tube = (await lamp.boundingBox())!;
+    expect(tube.width / m.width).toBeGreaterThan(0.5);
+    expect(tube.width / m.width).toBeLessThan(0.62);
+    expect(Math.abs(tube.x + tube.width / 2 - (m.x + m.width / 2))).toBeLessThanOrEqual(1);
+    expect(tube.height).toBeLessThanOrEqual(12);
+    expect(tube.y + tube.height).toBeLessThanOrEqual(m.y);
+    // The block reaches down from the tube onto the top rail (inside the 8px moulding), so the lamp is attached.
+    const block = await lamp.evaluate((el) => {
+      const s = getComputedStyle(el, '::before');
+      return { top: parseFloat(s.top), height: parseFloat(s.height) };
+    });
+    const blockBottom = tube.y + block.top + block.height;
+    expect(blockBottom).toBeGreaterThan(m.y);
+    expect(blockBottom).toBeLessThanOrEqual(m.y + 8);
+  }
+});
+
+test('at night the lamp lights the canvas: brighter under the bar, darker at its foot', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const frame = page.locator('#scene-pyramus-thisbe [data-frame]');
+  await centreOn(page, '#scene-pyramus-thisbe [data-frame]');
+  // The day has moved on from noon for this position (on a phone, the canvas centred is only at --lamp 0.33).
+  await expect.poll(async () => Number(await cssVar(page, '--lamp'))).toBeGreaterThan(0);
+  // Full power for the measurement, with the canvas framed on screen. (The day's own path to --lamp 1 is checked
+  // above.) Nothing scrolls after this, so useDaylight does not overwrite it.
+  await page.evaluate(() => document.documentElement.style.setProperty('--lamp', '1'));
+  await frame.locator('img').evaluate((el) => (el as HTMLImageElement).decode());
+  const box = (await frame.boundingBox())!;
+  const navBottom = (await page.locator('[data-nav]').boundingBox())!.height + 4;
+  const band = (from: number) => {
+    const y = Math.max(box.y + box.height * from, navBottom);
+    return { x: box.x + box.width * 0.3, y, width: box.width * 0.4, height: box.height * 0.1 };
+  };
+  const raf = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await raf();
+  const litTop = await meanLuma(page, await page.screenshot({ clip: band(0.03) }));
+  const litFoot = await meanLuma(page, await page.screenshot({ clip: band(0.86) }));
+  const hide = await page.addStyleTag({ content: '[data-lamp-light] { visibility: hidden !important; }' });
+  await raf();
+  const bareTop = await meanLuma(page, await page.screenshot({ clip: band(0.03) }));
+  const bareFoot = await meanLuma(page, await page.screenshot({ clip: band(0.86) }));
+  await hide.evaluate((el) => (el as Element).remove());
+  expect(litTop, 'the light under the bar brightens the canvas').toBeGreaterThan(bareTop + 8);
+  expect(litFoot, 'the canvas foot sinks into the night').toBeLessThan(bareFoot - 8);
+});
+
+test('at night the lamp has texture: scallops and haze brighten the canvas just under the bar', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const frame = page.locator('#scene-pyramus-thisbe [data-frame]');
+  await centreOn(page, '#scene-pyramus-thisbe [data-frame]');
+  await expect.poll(async () => Number(await cssVar(page, '--lamp'))).toBeGreaterThan(0);
+  await page.evaluate(() => document.documentElement.style.setProperty('--lamp', '1'));
+  await frame.locator('img').evaluate((el) => (el as HTMLImageElement).decode());
+  const box = (await frame.boundingBox())!;
+  const navBottom = (await page.locator('[data-nav]').boundingBox())!.height + 4;
+  // The band just under the bar (8-20% of the canvas height), across the bulbs (the cones sit at 23%-77% of its width).
+  const clip = { x: box.x + box.width * 0.2, y: Math.max(box.y + box.height * 0.08, navBottom), width: box.width * 0.6, height: box.height * 0.12 };
+  // The cones and the haze both live in the strip right under the bar (about the top 12% of the canvas), so it gets its own band.
+  const stripClip = { x: box.x + box.width * 0.3, y: Math.max(box.y + box.height * 0.02, navBottom), width: box.width * 0.4, height: box.height * 0.08 };
+  const raf = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  /** Mean luma of a clip with the matching layers hidden. */
+  const measureWithout = async (selector: string, at: typeof clip) => {
+    const style = await page.addStyleTag({ content: `${selector} { visibility: hidden !important; }` });
+    await raf();
+    const luma = await meanLuma(page, await page.screenshot({ clip: at }));
+    await style.evaluate((el) => (el as Element).remove());
+    return luma;
+  };
+  await raf();
+  const lit = await meanLuma(page, await page.screenshot({ clip }));
+  const litStrip = await meanLuma(page, await page.screenshot({ clip: stripClip }));
+  const bare = await measureWithout('[data-lamp-light="scallops"], [data-lamp-light="haze"]', clip);
+  const noHaze = await measureWithout('[data-lamp-light="haze"]', stripClip);
+  const noScallops = await measureWithout('[data-lamp-light="scallops"]', stripClip);
+  expect(lit, 'the scallops and the haze add light under the bar').toBeGreaterThan(bare + 6);
+  expect(litStrip, 'the haze adds light in the strip under the bar').toBeGreaterThan(noHaze + 8);
+  expect(litStrip, 'the cones add light in the strip under the bar').toBeGreaterThan(noScallops + 10);
 });
 
 test('the cast shadow swings with the light', async ({ page }) => {
   await page.goto('/');
   const cast = page.locator('#scene-apollo-daphne [data-cast]');
   await centreOn(page, '#scene-ars-amatoria');
-  await expect.poll(() => cssVar(page, '--cast-x')).toBe('1.5rem');
+  await expect.poll(async () => parseFloat(await cssVar(page, '--cast-x'))).toBeLessThan(2);
   const noon = await cast.evaluate((el) => getComputedStyle(el).transform);
   await centreOn(page, '#scene-apollo-daphne');
   await expect.poll(async () => parseFloat(await cssVar(page, '--cast-x'))).toBeGreaterThan(5);
@@ -115,11 +218,14 @@ test('the cast shadow swings with the light', async ({ page }) => {
  * measured: wall, stripes and the painting's cast shadow together. The credit text must keep AA on all of it.
  * Waits on the page's own state (the light's custom property, the room settling), never on a timer.
  */
-async function pixelsBehindCredit(page: Page, scene: string, castY?: string): Promise<Rgb[]> {
+async function pixelsBehindCredit(page: Page, scene: string, settle: boolean): Promise<Rgb[]> {
   await centreOn(page, `#scene-${scene}`);
-  if (castY) {
-    await expect.poll(() => cssVar(page, '--cast-y')).toBe(castY);
+  if (settle) {
     await expect(page.locator(`#scene-${scene}`)).toHaveAttribute('data-settled', '');
+    // The scroll-driven properties have been written for this position.
+    const day = await cssVar(page, '--day');
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await cssVar(page, '--day')).toBe(day);
   }
   const tomb = page.locator(`#scene-${scene} p[class*="tomb"]`);
   await tomb.evaluate((el) => {
@@ -156,9 +262,9 @@ const worstContrast = (tone: 'day' | 'night', pixels: Rgb[]) => {
 };
 
 const CREDIT_ROOMS = [
-  { scene: 'ars-amatoria', tone: 'day', castY: '1.25rem' },
-  { scene: 'apollo-daphne', tone: 'night', castY: '1rem' },
-  { scene: 'pyramus-thisbe', tone: 'night', castY: '2rem' },
+  { scene: 'ars-amatoria', tone: 'day' },
+  { scene: 'apollo-daphne', tone: 'night' },
+  { scene: 'pyramus-thisbe', tone: 'night' },
 ] as const;
 
 for (const size of [
@@ -170,9 +276,8 @@ for (const size of [
       await page.setViewportSize(size);
       if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/');
-      for (const { scene, tone, castY } of CREDIT_ROOMS) {
-        // Reduced motion holds the rest geometry (1.25rem) in every room; otherwise each room's own cast-y.
-        const pixels = await pixelsBehindCredit(page, scene, reduced ? undefined : castY);
+      for (const { scene, tone } of CREDIT_ROOMS) {
+        const pixels = await pixelsBehindCredit(page, scene, !reduced);
         expect(pixels.length).toBeGreaterThan(50);
         expect(worstContrast(tone, pixels), `${scene} credit contrast`).toBeGreaterThanOrEqual(AA);
       }
@@ -180,21 +285,25 @@ for (const size of [
   }
 }
 
-test('the first credit line keeps AA while the light moves on towards dusk', async ({ page }) => {
+test('the first credit line stays above the 3:1 floor while the light moves on towards dusk', async ({ page }) => {
   await page.goto('/');
-  const tomb = page.locator('#scene-ars-amatoria p[class*="tomb"]');
+  const scene = page.locator('#scene-ars-amatoria');
+  const tomb = scene.locator('p[class*="tomb"]');
   await centreOn(page, '#scene-ars-amatoria');
   await tomb.evaluate((el) => {
     el.style.color = 'transparent';
     for (const child of el.querySelectorAll<HTMLElement>('*')) child.style.color = 'transparent';
   });
-  // The credit stays on screen while the day (read at the viewport's middle) advances: scroll it up the screen.
   for (const viewportFraction of [0.6, 0.4, 0.2]) {
     await tomb.evaluate((el, f) => {
       const r = el.getBoundingClientRect();
       window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * f, behavior: 'instant' });
     }, viewportFraction);
     await expect.poll(async () => (await tomb.boundingBox())!.y).toBeLessThan(page.viewportSize()!.height * (viewportFraction + 0.05));
-    expect(worstContrast('day', await readPixels(page, tomb)), `credit at ${viewportFraction} of the viewport, day ${await cssVar(page, '--day')}`).toBeGreaterThanOrEqual(AA);
+    const pixels = await readPixels(page, tomb);
+    const { tone, plain } = await scene.evaluate((el) => ({ tone: el.getAttribute('data-tone') as 'day' | 'night', plain: el.hasAttribute('data-plain') }));
+    const { fg, dim } = TONES[tone];
+    const worst = Math.min(...pixels.map((px) => contrastRatio(plain ? fg : alphaOver(fg, dim, px), px)));
+    expect(worst, `credit at ${viewportFraction} of the viewport, day ${await cssVar(page, '--day')}`).toBeGreaterThanOrEqual(TEXT_FLOOR);
   }
 });

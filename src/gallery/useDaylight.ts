@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
 import { rgbChannels } from '../lib/colour.ts';
-import { dayAt, daylightVars, hourAt, navTone, wallAt, type DayRegion, type Tone } from '../lib/daylight.ts';
+import { dayFromScroll, daylightVars, hourAt, navTone, plainFor, toneFor, wallColor, type DaySpan, type Tone } from '../lib/daylight.ts';
 
-function measureRegions(): DayRegion[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('[data-day]'), (el) => {
+/** Where the day runs (spec §4.1): Room I's top at the viewport's top, Room II centred, Room III's bottom at the viewport's bottom. */
+function measureSpan(rooms: readonly HTMLElement[]): DaySpan {
+  if (rooms.length === 0) return { start: 0, mid: 0, end: 0 };
+  const box = (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
-    return { top: r.top + window.scrollY, height: r.height, day: Number(el.dataset.day) };
-  }).sort((a, b) => a.top - b.top);
+    return { top: r.top + window.scrollY, height: r.height };
+  };
+  const vh = window.innerHeight;
+  const first = box(rooms[0]);
+  const middle = box(rooms[Math.floor(rooms.length / 2)]);
+  const last = box(rooms[rooms.length - 1]);
+  return { start: first.top, mid: middle.top + middle.height / 2 - vh / 2, end: last.top + last.height - vh };
 }
 
 /** Writes the hour into the dial, only when it changes, and replays its fade-in (no reflow: see DayDial.module.css). */
@@ -20,34 +27,46 @@ function showHour(latin: string, english: string): void {
 }
 
 /**
- * The day, from scroll: once per scroll frame, writes daylightVars to <html>, the nav's backdrop
- * and tone, and the dial's hour. No React state. Under reduced motion the colours and the lamp still
- * follow the day; daylightVars holds the stripe and shadow geometry at rest.
+ * The day, from scroll (spec §4.1): once per scroll frame, writes daylightVars to <html>, the rooms' text tone,
+ * the nav's backdrop and tone, and the dial's hour. No React state. Under reduced motion the colours, the tone and
+ * the lamp still follow the day; daylightVars holds the stripe and shadow geometry at rest.
  */
 export function useDaylight(): void {
   const reduced = useReducedMotion() ?? false;
   const { scrollY } = useScroll();
-  const regions = useRef<DayRegion[]>([]);
+  // Measured in measure() (on resize), so paint never reads layout.
+  const span = useRef<DaySpan>({ start: 0, mid: 0, end: 0 });
+  const rooms = useRef<HTMLElement[]>([]);
+  const navEl = useRef<HTMLElement | null>(null);
+  const textTone = useRef<Tone | null>(null);
+  const textPlain = useRef<boolean | null>(null);
   const navToneNow = useRef<Tone | null>(null);
   const hourNow = useRef<string | null>(null);
-  // Measured in measure() (ResizeObserver-driven), so paint never reads layout.
-  const navEl = useRef<HTMLElement | null>(null);
-  const navHalf = useRef(0);
 
   const paint = useCallback(
     (top: number) => {
       const root = document.documentElement;
-      const vh = window.innerHeight;
-      const day = dayAt(top + vh / 2, regions.current);
+      const day = dayFromScroll(top, span.current);
       for (const [name, value] of Object.entries(daylightVars(day, reduced))) root.style.setProperty(name, value);
+
+      const tone = toneFor(day);
+      const plain = plainFor(day);
+      if (tone !== textTone.current || plain !== textPlain.current) {
+        textTone.current = tone;
+        textPlain.current = plain;
+        for (const room of rooms.current) {
+          room.dataset.tone = tone;
+          room.toggleAttribute('data-plain', plain);
+        }
+      }
 
       const nav = navEl.current;
       if (nav) {
-        const { bg, tone } = navTone(wallAt(top + navHalf.current, regions.current, vh / 100));
+        const { bg, tone: backdropTone } = navTone(wallColor(day));
         root.style.setProperty('--nav-bg', rgbChannels(bg));
-        if (tone !== navToneNow.current) {
-          navToneNow.current = tone;
-          nav.dataset.tone = tone;
+        if (backdropTone !== navToneNow.current) {
+          navToneNow.current = backdropTone;
+          nav.dataset.tone = backdropTone;
         }
       }
 
@@ -62,15 +81,22 @@ export function useDaylight(): void {
 
   useEffect(() => {
     const measure = () => {
-      regions.current = measureRegions();
+      rooms.current = Array.from(document.querySelectorAll<HTMLElement>('[data-scene]'));
+      span.current = measureSpan(rooms.current);
       navEl.current = document.querySelector<HTMLElement>('[data-nav]');
-      navHalf.current = (navEl.current?.offsetHeight ?? 0) / 2;
+      // Re-apply the tone to the (possibly new) room elements.
+      textTone.current = null;
       paint(window.scrollY);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
+    // The span depends on the viewport height too (the mobile URL bar), which does not resize the body.
+    window.addEventListener('resize', measure);
     measure();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, [paint]);
 
   useMotionValueEvent(scrollY, 'change', paint);

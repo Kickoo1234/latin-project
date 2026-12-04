@@ -1,0 +1,35 @@
+/* Behind the page: z-index -1 paints it under the in-flow hero (which paints noon itself) and the transparent
+   rooms. The body is transparent, or it would cover this layer. Its z-index makes it a stacking context, so the
+   colonnade's screen blend composites against these wall layers. */
+/* iOS toolbars: Safari also draws the page under its translucent toolbars, outside a fixed inset-0 box, where
+   the noon canvas would show behind night rooms. The wall's colour overhangs the viewport by 25lvh top and bottom. */
+.wall {
+  position: fixed;
+  inset: -25lvh 0;
+  z-index: -1;
+  background: var(--wall-noon);
+  pointer-events: none;
+}
+
+.dusk,
+.night {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.dusk {
+  background: var(--wall-dusk);
+  opacity: var(--wall-dusk-o, 0);
+}
+
+.night {
+  background: var(--wall-night);
+  opacity: var(--wall-night-o, 0);
+}
+
+/* The colonnade keeps the visible viewport's box: an inset that cancels the wall's overhang, so the stripes' geometry
+   (the band, the fade, --col-y as a share of the box) is exactly what it is with inset 0. */
+.wall > [data-colonnade] {
+  inset: 25lvh 0;
+}

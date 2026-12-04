@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { centreOn, cssVar } from './helpers.ts';
+import { centreOn, cssVar, scrollToEndOfDay } from './helpers.ts';
 
 // Already covered elsewhere, so not repeated here: text contrast per room (tones.spec), paintings never
 // tinted (art-light.spec), reduced-motion geometry at rest (daylight.spec), nav overflow (dial.spec),
@@ -99,10 +99,11 @@ test.describe('reduced motion', () => {
     await page.goto('/');
     expect(Number(await cssVar(page, '--lamp'))).toBe(0);
     await centreOn(page, '#scene-pyramus-thisbe');
-    await expect.poll(async () => Number(await cssVar(page, '--lamp'))).toBeGreaterThan(0.9);
-    await expect.poll(() => cssVar(page, '--nav-bg')).toBe('15 10 14');
+    await expect.poll(async () => Number(await cssVar(page, '--lamp'))).toBeGreaterThan(0.5);
     await expect(page.locator('nav[data-nav]')).toHaveAttribute('data-tone', 'night');
     await expect(page.locator('[data-hour-latin]')).toHaveText('PRIMA VIGILIA');
+    await scrollToEndOfDay(page);
+    await expect.poll(() => cssVar(page, '--nav-bg')).toBe('15 10 14');
   });
 });
 

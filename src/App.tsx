@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { DaylightWall } from './gallery/DaylightWall.tsx';
 import { Gallery } from './gallery/Gallery.tsx';
 import type { OpenWork } from './gallery/open-work.ts';
 import { useDaylight } from './gallery/useDaylight.ts';
@@ -59,6 +60,7 @@ export default function App() {
 
   return (
     <>
+      <DaylightWall />
       <a className="skip-link" href="#bibliotheca">
         Skip to the archive
       </a>

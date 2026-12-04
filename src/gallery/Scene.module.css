@@ -2,7 +2,7 @@
   position: relative;
   padding: 14svh 0;
   overflow-x: clip;
-  /* Sections overlap by 16svh; let clicks in the overlap fall through to the scene below. */
+  /* Sections overlap by 16svh (layout only; the wall is the fixed DaylightWall); let clicks in the overlap fall through to the scene below. */
   pointer-events: none;
 }
 
@@ -10,10 +10,15 @@
   margin-top: -16svh;
 }
 
+/* The nav link / hash target. A span, so global.css's scroll-margin-top rule (section, h3, li) does not reach it.
+   The room's lamp hangs 0.4-4.5rem below this point (the offset grows with the viewport height), so the nav's
+   height plus 0.25rem lands every lamp bar clear of the fixed nav with at least 0.5rem of air (phones to 2560 wide)
+   and still leaves the frame's bottom edge inside a 1280x720 viewport. tests/e2e/gallery.spec.ts measures it. */
 .anchor {
   position: absolute;
   top: 10svh;
   left: 0;
+  scroll-margin-top: calc(var(--nav-h) + 0.25rem);
 }
 
 .stage {
@@ -173,10 +178,10 @@
   }
 }
 
-/* Text plates: a patch of this room's own wall behind each text block, opaque over the text and
-   fading out around it. The wall is flat inside a room, so a plate is invisible on its own; it hides
-   the colonnade stripes and the lamp's glow from behind words, which keeps every text role at the
-   contrast tests/unit/daylight.test.ts checks. The side fade stays within half the column gap, so a
+/* Text plates: a patch of the current wall (`--wall`, written per frame by useDaylight) behind each text
+   block, opaque over the text and fading out around it. The wall is one flat colour, so a plate is invisible
+   on its own; it hides the colonnade stripes and the lamp's glow from behind words, which keeps every text
+   role at the contrast tests/unit/daylight.test.ts checks. The side fade stays within half the column gap, so a
    plate never reaches the painting. The fades are eased (alpha 0/.1/.5/.9/1 at 0/25/50/75/100%), so a
    plate dissolves into the stripes rather than cutting them with a straight edge. */
 .text::before,
@@ -188,7 +193,7 @@
   position: absolute;
   inset: calc(-1 * var(--fade-y)) calc(-1 * var(--fade-x)) calc(-1 * var(--fade-b));
   z-index: -1;
-  background: rgb(var(--room-wall));
+  background: rgb(var(--wall, var(--wall-noon-ch)));
   mask-image:
     linear-gradient(
       90deg,

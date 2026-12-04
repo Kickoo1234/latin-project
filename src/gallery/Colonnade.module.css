@@ -4,15 +4,10 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  /* Screen against the room's wall. It sits here, not on the stripes: the mask on this element makes it
-     an isolated group, so a blend on the stripes would only blend them with each other, against nothing. */
+  /* Screen against whatever lies beneath: for the wall variant, the DaylightWall's colour layers (its own stacking
+     context); for the moulding, the mount. The blend sits on this wrapper, not on the stripes: a blended element is
+     a stacking context, so a blend on the stripes would only blend them with each other, against nothing. */
   mix-blend-mode: screen;
-}
-
-/* Fades in with the room's wall band (daylight BAND_START_SVH / BAND_END_SVH), so a room's light
-   never falls on the room before it. */
-.wall {
-  mask-image: linear-gradient(transparent 6svh, #000 16svh);
 }
 
 /* Only the moulding ring around the canvas (the mount's padding): the light never touches the painting. */

@@ -62,7 +62,66 @@ test('nav anchors land on each painting', async ({ page, isMobile }) => {
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Exhibition' }).getByRole('link', { name: 'III · Thisbe', exact: true }).click();
   await expect(page.locator('#scene-pyramus-thisbe [data-frame]')).toBeInViewport({ ratio: 0.5 });
+  await scrollSettled(page);
+  const { navBottom, lampTop, rem } = await page.evaluate(() => ({
+    navBottom: document.querySelector('[data-nav]')!.getBoundingClientRect().bottom,
+    lampTop: document.querySelector('#scene-pyramus-thisbe [data-lamp]')!.getBoundingClientRect().top,
+    rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+  }));
+  expect(lampTop, 'the lamp lands below the nav').toBeGreaterThanOrEqual(navBottom + 0.5 * rem - 0.5);
 });
+
+/** Resolves once the scroll position has not moved for several frames (a hash landing, instant or smooth). */
+async function scrollSettled(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = -1;
+        let still = 0;
+        const tick = () => {
+          still = window.scrollY === last ? still + 1 : 0;
+          last = window.scrollY;
+          if (still >= 12) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+}
+
+// After a nav click or a hash load the whole lamp bar of the room's painting sits below the fixed nav, with air.
+const LANDING_SIZES = [
+  { width: 1280, height: 720 },
+  { width: 1440, height: 900 },
+  { width: 1536, height: 864 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1440 },
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
+];
+const ROOMS = ['ars-amatoria', 'apollo-daphne', 'pyramus-thisbe'] as const;
+
+for (const size of LANDING_SIZES) {
+  test(`a room's lamp lands clear of the nav at ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    for (const room of ROOMS) {
+      await page.goto('about:blank');
+      await page.goto(`/#${room}`);
+      await expect(page.locator(`#scene-${room} [data-lamp]`)).toBeAttached();
+      await scrollSettled(page);
+      const m = await page.evaluate((id) => {
+        const nav = document.querySelector('[data-nav]')!.getBoundingClientRect();
+        const lamp = document.querySelector(`#scene-${id} [data-lamp]`)!.getBoundingClientRect();
+        const frame = document.querySelector(`#scene-${id} [data-frame]`)!.getBoundingClientRect();
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return { navBottom: nav.bottom, lampTop: lamp.top, frameBottom: frame.bottom, vh: window.innerHeight, rem };
+      }, room);
+      expect.soft(m.lampTop, `${room} lamp top vs nav bottom`).toBeGreaterThanOrEqual(m.navBottom + 0.5 * m.rem - 0.5);
+      // On a phone the frame can be taller than what is left of the viewport: only the lamp is required there.
+      if (size.width > 760) expect.soft(m.frameBottom, `${room} frame bottom`).toBeLessThanOrEqual(m.vh);
+    }
+  });
+}
 
 for (const size of [
   { width: 1280, height: 720 },

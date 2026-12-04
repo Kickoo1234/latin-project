@@ -1,6 +1,7 @@
 :root {
   --wall-noon: #c8ba9e;
   --wall-noon-ch: 200 186 158; /* the same colour as channels, for rgb(var(--x) / a); checked in daylight.test.ts */
+  --wall-dusk: #462616;
   --wall-night: #0f0a0e;
 
   --marble: #e9dfc9;
@@ -37,6 +38,15 @@
   --hair: color-mix(in srgb, var(--ink) 20%, transparent);
   --ghost: color-mix(in srgb, var(--ink) 6%, transparent);
   --focus: var(--ink-brass-day);
+}
+
+/* While the wall passes the middle browns (spec §4.2, daylight PLAIN_FROM–PLAIN_TO), dim text, accents and focus
+   rings take the full text colour, so nothing is fainter than the main text (the brass ring would fall below the
+   3:1 non-text minimum in the dip). useDaylight sets data-plain on each scene. */
+[data-plain] {
+  --fg-dim: var(--fg);
+  --accent: var(--fg);
+  --focus: var(--fg);
 }
 
 [data-tone] {

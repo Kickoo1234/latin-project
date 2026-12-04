@@ -1,29 +1,30 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { alphaOver, contrastRatio, type Rgb } from '../../src/lib/colour.ts';
-import { AA } from '../../src/lib/daylight.ts';
-import { centreOn } from './helpers.ts';
+import { AA, TEXT_FLOOR } from '../../src/lib/daylight.ts';
+import { centreOn, cssVar, daySpan, parseColour, scrollToY } from './helpers.ts';
 
 const ROOMS = [
-  { id: 'ars-amatoria', tone: 'day', wall: '200 186 158', title: 'rgb(37, 35, 30)', first: true },
-  { id: 'apollo-daphne', tone: 'night', wall: '70 38 22', title: 'rgb(233, 223, 201)', first: false },
-  { id: 'pyramus-thisbe', tone: 'night', wall: '15 10 14', title: 'rgb(233, 223, 201)', first: false },
+  { id: 'ars-amatoria', tone: 'day', title: 'rgb(37, 35, 30)' },
+  { id: 'apollo-daphne', tone: 'night', title: 'rgb(233, 223, 201)' },
+  { id: 'pyramus-thisbe', tone: 'night', title: 'rgb(233, 223, 201)' },
 ] as const;
 
-/** Reads "rgb(r, g, b)", "rgba(r, g, b, a)" or "color(srgb r g b / a)" (what color-mix computes to) as channels and alpha. */
-function parseColour(css: string): { rgb: Rgb; alpha: number } {
-  const srgb = /^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.e-]+))?\)$/.exec(css);
-  if (srgb) {
-    const [r, g, b] = [srgb[1], srgb[2], srgb[3]].map((v) => Number(v) * 255);
-    return { rgb: [r, g, b], alpha: srgb[4] === undefined ? 1 : Number(srgb[4]) };
-  }
-  const legacy = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/.exec(css);
-  if (!legacy) throw new Error(`Unreadable colour: ${css}`);
-  return { rgb: [Number(legacy[1]), Number(legacy[2]), Number(legacy[3])], alpha: legacy[4] === undefined ? 1 : Number(legacy[4]) };
+/** The wall behind everything right now (useDaylight's --wall). */
+async function currentWall(page: Page): Promise<Rgb> {
+  const channels = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--wall').trim());
+  return channels.split(' ').map(Number) as unknown as Rgb;
 }
 
 /** Every element in the room that owns visible text (not the painting, not decorative), with its colour and its opacity chain. */
-function textElements(page: Page, sceneSelector: string) {
+async function textElements(page: Page, sceneSelector: string) {
+  // Reduced motion gives every property a 0.01ms transition, so a colour read in the frame a tone flips can be
+  // caught mid-way (computed as oklab, or still the old tone's). Wait until the room has no transition running.
+  await page.locator(sceneSelector).evaluate(async (scene) => {
+    const running = () => scene.getAnimations({ subtree: true }).some((a) => a instanceof CSSTransition);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    while (running()) await new Promise((done) => requestAnimationFrame(done));
+  });
   return page.locator(sceneSelector).evaluate((scene) => {
     const found: { label: string; color: string; opacity: number }[] = [];
     for (const el of scene.querySelectorAll<HTMLElement>('*')) {
@@ -43,45 +44,53 @@ function textElements(page: Page, sceneSelector: string) {
 test('the hero is noon: pale stone wall and dark ink', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('header[data-tone="day"][data-day="0"]')).toHaveCount(1);
-  // The canvas (html) is noon for overscroll; the hero paints noon itself; the body is night below the last room.
+  // The canvas (html) is noon for overscroll; the hero paints noon itself; the body is transparent over the fixed wall.
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(200, 186, 158)');
   await expect(page.locator('header')).toHaveCSS('background-color', 'rgb(200, 186, 158)');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 10, 14)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(page.locator('h1')).toHaveCSS('color', 'rgb(37, 35, 30)');
 });
 
 for (const room of ROOMS) {
-  test(`room ${room.id} paints its own wall, text tone and text plates`, async ({ page }) => {
+  test(`room ${room.id} takes the day's tone at its reading position, and has text plates`, async ({ page }) => {
     await page.goto('/');
+    await centreOn(page, `#scene-${room.id}`);
     const scene = page.locator(`#scene-${room.id}`);
     await expect(scene).toHaveAttribute('data-tone', room.tone);
-    const wall = await scene.evaluate((el) => getComputedStyle(el).getPropertyValue('--room-wall').trim());
-    expect(wall).toBe(room.wall);
-    if (room.first) {
-      // Its predecessor (the hero) is already this colour: a solid wall, no band.
-      await expect(scene).toHaveCSS('background-color', `rgb(${room.wall.split(' ').join(', ')})`);
-    } else {
-      expect(await scene.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
-    }
-    const title = scene.locator('h2');
-    await expect(title).toHaveCSS('color', room.title);
-    const textPlate = await title.evaluate((el) => getComputedStyle(el.parentElement!, '::before').content);
+    expect(await scene.getAttribute('data-plain')).toBeNull();
+    await expect(scene.locator('h2')).toHaveCSS('color', room.title);
+    const textPlate = await scene.locator('h2').evaluate((el) => getComputedStyle(el.parentElement!, '::before').content);
     expect(textPlate).not.toBe('none');
     const tombPlate = await scene.locator('p[class*="tomb"]').evaluate((el) => getComputedStyle(el, '::before').content);
     expect(tombPlate).not.toBe('none');
   });
 }
 
-test.describe('contrast in every room', () => {
+test('the text tone flips once, between Room I and Room II, and every room flips together', async ({ page }) => {
+  await page.goto('/');
+  const { start, mid } = await daySpan(page);
+  const tones = () => page.locator('[data-scene]').evaluateAll((els) => els.map((el) => el.getAttribute('data-tone')));
+  const seen: string[] = [];
+  for (let i = 0; i <= 20; i++) {
+    await scrollToY(page, start + ((mid - start) * i) / 20);
+    await expect.poll(async () => Number(await cssVar(page, '--day'))).toBeCloseTo(0.5 * (i / 20), 2);
+    const now = await tones();
+    expect(new Set(now).size, `rooms disagree at step ${i}: ${now.join(', ')}`).toBe(1);
+    if (seen.at(-1) !== now[0]) seen.push(now[0]!);
+  }
+  expect(seen).toEqual(['day', 'night']);
+});
+
+test.describe('contrast', () => {
   test.use({ reducedMotion: 'reduce' });
 
   for (const room of ROOMS) {
-    test(`every text element in ${room.id} clears AA over the room wall`, async ({ page }) => {
+    test(`every text element in ${room.id} clears AA over the wall with the room centred`, async ({ page }) => {
       await page.goto('/');
       await centreOn(page, `#scene-${room.id}`);
       const scene = `#scene-${room.id}`;
-      const wallChannels = await page.locator(scene).evaluate((el) => getComputedStyle(el).getPropertyValue('--room-wall').trim());
-      const wall = wallChannels.split(' ').map(Number) as unknown as Rgb;
+      await expect(page.locator(scene)).toHaveAttribute('data-tone', room.tone);
+      const wall = await currentWall(page);
       const elements = await textElements(page, scene);
       // kicker, title, tagline, lede, credit line (b, i, a and the text around them), legend numerals and works
       expect(elements.length).toBeGreaterThanOrEqual(8);
@@ -101,6 +110,23 @@ test.describe('contrast in every room', () => {
       expect(results.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`))).toEqual([]);
     });
   }
+
+  test('through the middle browns, text in Rooms I and II never drops below the 3:1 floor', async ({ page }) => {
+    await page.goto('/');
+    const { start, mid } = await daySpan(page);
+    for (let i = 0; i <= 16; i++) {
+      await scrollToY(page, start + ((mid - start) * i) / 16);
+      await expect.poll(async () => Number(await cssVar(page, '--day'))).toBeCloseTo(0.5 * (i / 16), 2);
+      const wall = await currentWall(page);
+      for (const room of ['ars-amatoria', 'apollo-daphne']) {
+        for (const { label, color, opacity } of await textElements(page, `#scene-${room}`)) {
+          const { rgb, alpha } = parseColour(color);
+          const ratio = contrastRatio(alphaOver(rgb, alpha * opacity, wall), wall);
+          expect(ratio, `${room} ${label} at day ${await cssVar(page, '--day')}`).toBeGreaterThanOrEqual(TEXT_FLOOR);
+        }
+      }
+    }
+  });
 });
 
 test.describe('plates stay out of the way', () => {

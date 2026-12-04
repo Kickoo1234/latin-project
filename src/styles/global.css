@@ -21,9 +21,8 @@ html:has(dialog[open]) {
 
 body {
   margin: 0;
-  /* Each room paints its own wall (Scene.tsx) and the hero paints noon, so the body only shows below the
-     last room: night. The canvas (html, above) is noon, for overscroll above the hero. */
-  background: var(--wall-night);
+  /* Transparent: the wall is the fixed DaylightWall layer behind the page (z-index -1), which an opaque body
+     would cover. The canvas (html, above) is noon, for overscroll above the hero. */
   font: 400 1.125rem/1.55 var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
