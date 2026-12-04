@@ -14,10 +14,10 @@ test('the day follows scroll: noon at the top, dusk in Room II, night in Room II
   await expect.poll(() => cssVar(page, '--day')).toBe('0');
   await centreOn(page, '#scene-apollo-daphne');
   await expect.poll(async () => Number(await cssVar(page, '--day'))).toBeCloseTo(0.5, 1);
-  await expect.poll(async () => Number(await cssVar(page, '--col-dusk'))).toBeGreaterThan(0.5);
+  await expect.poll(async () => Number(await cssVar(page, '--col-dusk'))).toBeGreaterThan(0.35);
   await centreOn(page, '#scene-pyramus-thisbe');
   await expect.poll(async () => Number(await cssVar(page, '--day'))).toBeGreaterThan(0.95);
-  await expect.poll(async () => Number(await cssVar(page, '--col-night'))).toBeGreaterThan(0.15);
+  await expect.poll(async () => Number(await cssVar(page, '--col-night'))).toBeGreaterThan(0.08);
 });
 
 test('every room has a decorative colonnade', async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe('reduced motion', () => {
   test('the light changes colour but the stripes hold still', async ({ page }) => {
     await page.goto('/');
     await centreOn(page, '#scene-apollo-daphne');
-    await expect.poll(async () => Number(await cssVar(page, '--col-dusk'))).toBeGreaterThan(0.5);
+    await expect.poll(async () => Number(await cssVar(page, '--col-dusk'))).toBeGreaterThan(0.35);
     expect(await cssVar(page, '--col-skew')).toBe('16deg');
     expect(await cssVar(page, '--col-y')).toBe('20%');
   });

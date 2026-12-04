@@ -32,16 +32,24 @@
   will-change: transform, opacity;
 }
 
-/* Soft edges are baked into each gradient: no filter runs per frame. Period 80px; scaleX varies it. */
+/* Soft edges are baked into each gradient (eased ramps, alpha 0/.1/.5/.9/1 at 0/25/50/75/100%, so the
+   edges read as blur, not as drawn lines): no filter runs per frame. Period 112px; scaleX varies it
+   (x0.875/1.375/1.125 = 98/154/126px rendered, the approved sketch's periods). */
 .noon {
   opacity: var(--col-noon, 0.4);
   background: repeating-linear-gradient(
     90deg,
-    transparent 0,
-    rgb(255 247 228) 6px,
-    rgb(255 247 228) 37px,
-    transparent 43px,
-    transparent 80px
+    rgb(255 247 228 / 0) 0px,
+    rgb(255 247 228 / 0.1) 4px,
+    rgb(255 247 228 / 0.5) 8px,
+    rgb(255 247 228 / 0.9) 12px,
+    rgb(255 247 228) 16px,
+    rgb(255 247 228) 61px,
+    rgb(255 247 228 / 0.9) 65px,
+    rgb(255 247 228 / 0.5) 69px,
+    rgb(255 247 228 / 0.1) 73px,
+    rgb(255 247 228 / 0) 77px,
+    transparent 112px
   );
 }
 
@@ -49,11 +57,17 @@
   opacity: var(--col-dusk, 0);
   background: repeating-linear-gradient(
     90deg,
-    transparent 0,
-    rgb(255 160 80) 12px,
-    rgb(255 160 80) 45px,
-    transparent 57px,
-    transparent 80px
+    rgb(255 160 80 / 0) 0px,
+    rgb(255 160 80 / 0.1) 5.75px,
+    rgb(255 160 80 / 0.5) 11.5px,
+    rgb(255 160 80 / 0.9) 17.25px,
+    rgb(255 160 80) 23px,
+    rgb(255 160 80) 71px,
+    rgb(255 160 80 / 0.9) 76.75px,
+    rgb(255 160 80 / 0.5) 82.5px,
+    rgb(255 160 80 / 0.1) 88.25px,
+    rgb(255 160 80 / 0) 94px,
+    transparent 112px
   );
 }
 
@@ -61,10 +75,16 @@
   opacity: var(--col-night, 0);
   background: repeating-linear-gradient(
     90deg,
-    transparent 0,
-    rgb(150 172 230) 12px,
-    rgb(150 172 230) 26px,
-    transparent 38px,
-    transparent 80px
+    rgb(150 172 230 / 0) 0px,
+    rgb(150 172 230 / 0.1) 10px,
+    rgb(150 172 230 / 0.5) 20px,
+    rgb(150 172 230 / 0.9) 30px,
+    rgb(150 172 230) 40px,
+    rgb(150 172 230) 50px,
+    rgb(150 172 230 / 0.9) 60px,
+    rgb(150 172 230 / 0.5) 70px,
+    rgb(150 172 230 / 0.1) 80px,
+    rgb(150 172 230 / 0) 90px,
+    transparent 112px
   );
 }

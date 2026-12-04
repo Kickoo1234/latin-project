@@ -124,7 +124,7 @@ export const REST_GEOMETRY = {
   '--col-skew': '16deg',
   '--col-sx': '1',
   '--cast-x': '1.5rem',
-  '--cast-y': '2.5rem',
+  '--cast-y': '1.25rem',
 } as const;
 
 const fixed = (v: number, digits = 4) => (+v.toFixed(digits)).toString();
@@ -134,10 +134,11 @@ const fixed = (v: number, digits = 4) => (+v.toFixed(digits)).toString();
  * Colours are never animated: the three colonnade layers (noon, dusk, night) are fixed and crossfade.
  */
 export function daylightVars(day: Day, reduced: boolean): Record<string, string> {
-  const strength = arc(0.4, 0.59, 0.18, day);
+  const strength = arc(0.4, 0.44, 0.11, day);
   const moon = smoothstep((day - 0.7) / 0.2);
   const angle = (day * Math.PI) / 2;
   const vars: Record<string, string> = {
+    // A test hook: the e2e specs read it, and no CSS does (the dial uses --dial-p).
     '--day': fixed(day),
     '--col-noon': fixed(strength * (1 - s1(day))),
     '--col-dusk': fixed(strength * s1(day) * (1 - s2(day))),
@@ -157,6 +158,6 @@ export function daylightVars(day: Day, reduced: boolean): Record<string, string>
     '--col-skew': `${fixed(arc(8, 38, -12, day), 2)}deg`,
     '--col-sx': fixed(arc(0.875, 1.375, 1.125, day), 3),
     '--cast-x': `${fixed(arc(1.5, 6, 0, day), 3)}rem`,
-    '--cast-y': `${fixed(arc(3, 1, 2, day), 3)}rem`,
+    '--cast-y': `${fixed(arc(1.25, 1, 2, day), 3)}rem`,
   };
 }

@@ -52,8 +52,9 @@ main:focus {
 }
 
 section[id],
-h3[id] {
-  scroll-margin-top: var(--nav-h);
+h3[id],
+li[id] {
+  scroll-margin-top: calc(var(--nav-h) + 0.75rem);
 }
 
 .skip-link {

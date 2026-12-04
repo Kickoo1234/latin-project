@@ -69,10 +69,11 @@
 }
 
 .tomb {
-  width: min(100cqi, calc(var(--maxh) * var(--arn)));
+  width: min(100cqi, calc(var(--maxh) * var(--arn) + 2 * var(--moulding)));
   position: relative;
-  z-index: 0;
-  margin: 0.9rem 0 0;
+  /* Just clear of the painting's cast shadow (short at noon: dropped 1.25rem, blurred 1.25rem): ink text on
+     shadowed wall would miss AA. tests/e2e/art-light.spec.ts measures the pixels behind it. */
+  margin: 2.5rem 0 0;
   color: var(--fg-dim);
   font-size: 0.82rem;
   line-height: 1.45;
@@ -156,6 +157,12 @@
     transform: none !important;
   }
 
+  /* Stacked, the credit line belongs to its painting: the space below it (this margin plus the row gap) is clearly
+     larger than the space above it (2.5rem), so it never reads as the first line of the text block. */
+  .tomb {
+    margin-bottom: 4rem;
+  }
+
   /* Stacked, the text plate must not rise over the credit line above it. */
   .text {
     --plate-top: calc(var(--gap) / 2);
@@ -170,24 +177,55 @@
    fading out around it. The wall is flat inside a room, so a plate is invisible on its own; it hides
    the colonnade stripes and the lamp's glow from behind words, which keeps every text role at the
    contrast tests/unit/daylight.test.ts checks. The side fade stays within half the column gap, so a
-   plate never reaches the painting. */
+   plate never reaches the painting. The fades are eased (alpha 0/.1/.5/.9/1 at 0/25/50/75/100%), so a
+   plate dissolves into the stripes rather than cutting them with a straight edge. */
 .text::before,
 .tomb::before {
   --fade-x: calc(var(--gap) / 2);
-  --fade-y: var(--plate-top, 2.5rem);
+  --fade-y: var(--plate-top, 4.5rem);
+  --fade-b: 4.5rem;
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--fade-y)) calc(-1 * var(--fade-x)) -2.5rem;
+  inset: calc(-1 * var(--fade-y)) calc(-1 * var(--fade-x)) calc(-1 * var(--fade-b));
   z-index: -1;
   background: rgb(var(--room-wall));
   mask-image:
-    linear-gradient(90deg, transparent, #000 var(--fade-x), #000 calc(100% - var(--fade-x)), transparent),
-    linear-gradient(transparent, #000 var(--fade-y), #000 calc(100% - 2.5rem), transparent);
+    linear-gradient(
+      90deg,
+      transparent,
+      rgb(0 0 0 / 0.1) calc(var(--fade-x) * 0.25),
+      rgb(0 0 0 / 0.5) calc(var(--fade-x) * 0.5),
+      rgb(0 0 0 / 0.9) calc(var(--fade-x) * 0.75),
+      #000 var(--fade-x),
+      #000 calc(100% - var(--fade-x)),
+      rgb(0 0 0 / 0.9) calc(100% - var(--fade-x) * 0.75),
+      rgb(0 0 0 / 0.5) calc(100% - var(--fade-x) * 0.5),
+      rgb(0 0 0 / 0.1) calc(100% - var(--fade-x) * 0.25),
+      transparent
+    ),
+    linear-gradient(
+      transparent,
+      rgb(0 0 0 / 0.1) calc(var(--fade-y) * 0.25),
+      rgb(0 0 0 / 0.5) calc(var(--fade-y) * 0.5),
+      rgb(0 0 0 / 0.9) calc(var(--fade-y) * 0.75),
+      #000 var(--fade-y),
+      #000 calc(100% - var(--fade-b)),
+      rgb(0 0 0 / 0.9) calc(100% - var(--fade-b) * 0.75),
+      rgb(0 0 0 / 0.5) calc(100% - var(--fade-b) * 0.5),
+      rgb(0 0 0 / 0.1) calc(100% - var(--fade-b) * 0.25),
+      transparent
+    );
   mask-composite: intersect;
   pointer-events: none;
 }
 
-/* The credit line sits just under the frame: its plate must not rise over the painting. */
+/* The credit line sits just under the frame: its plate must not rise over the painting. The tomb is
+   not a stacking context, so its plate joins the art column's: below the painting's cast shadow
+   (z-index -1), which therefore falls over it; the credit text itself paints above both. */
 .tomb {
   --plate-top: 0.6rem;
+}
+
+.tomb::before {
+  z-index: -2;
 }

@@ -67,7 +67,7 @@ for (const room of ROOMS) {
     await expect(title).toHaveCSS('color', room.title);
     const textPlate = await title.evaluate((el) => getComputedStyle(el.parentElement!, '::before').content);
     expect(textPlate).not.toBe('none');
-    const tombPlate = await scene.locator('p', { hasText: 'Credit' }).evaluate((el) => getComputedStyle(el, '::before').content);
+    const tombPlate = await scene.locator('p[class*="tomb"]').evaluate((el) => getComputedStyle(el, '::before').content);
     expect(tombPlate).not.toBe('none');
   });
 }
@@ -113,7 +113,7 @@ test.describe('plates stay out of the way', () => {
       await centreOn(page, `#scene-${room.id}`);
       const { plateTop, tombBottom } = await page.locator(`#scene-${room.id}`).evaluate((scene) => {
         const text = scene.querySelector<HTMLElement>('h2')!.parentElement!;
-        const tomb = [...scene.querySelectorAll<HTMLElement>('p')].find((p) => p.textContent!.includes('Credit'))!;
+        const tomb = scene.querySelector<HTMLElement>('p[class*="tomb"]')!;
         return {
           plateTop: text.getBoundingClientRect().top + parseFloat(getComputedStyle(text, '::before').top),
           tombBottom: tomb.getBoundingClientRect().bottom,

@@ -1,0 +1,141 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const TITLES = [
+  'Context Essay', 'Literary Translation', 'Rhetorical Analysis Essay',
+  'Dear Venus', 'Art Critique & Audio Guide', 'The Babylonian Chronicle',
+  'Obituary', 'Advertisement',
+];
+
+test('Bibliotheca lists all eight works', async ({ page }) => {
+  await page.goto('/#bibliotheca');
+  const archive = page.locator('#bibliotheca');
+  for (const title of TITLES) {
+    await expect(archive.getByRole('button', { name: new RegExp(`^${escape(title)}`) })).toBeVisible();
+  }
+});
+
+test('the recording and the investigation board have their own rows', async ({ page }) => {
+  await page.goto('/#bibliotheca');
+  const archive = page.locator('#bibliotheca');
+  await expect(archive.getByRole('list', { name: 'Parts of Art Critique & Audio Guide' }).getByRole('button', { name: 'Audio guide' })).toBeVisible();
+  await expect(archive.getByRole('list', { name: 'Parts of The Babylonian Chronicle' }).getByRole('button', { name: 'Investigation board' })).toBeVisible();
+});
+
+test('the audio-guide row opens the reader at the recording', async ({ page }) => {
+  await page.goto('/#bibliotheca');
+  await page.locator('#bibliotheca').getByRole('list', { name: 'Parts of Art Critique & Audio Guide' }).getByRole('button', { name: 'Audio guide' }).click();
+  await expect(page.getByRole('dialog', { name: 'Art Critique & Audio Guide' })).toBeVisible();
+  await expect(page).toHaveURL(/\?work=art-critique&part=audio(#.*)?$/);
+  await expect(page.locator('#part-audio')).toBeInViewport();
+});
+
+test('creative additions have their own anchor', async ({ page }) => {
+  await page.goto('/#creative');
+  await expect(page.locator('#creative')).toBeInViewport();
+});
+
+test('a deep link to Fontes lands on it', async ({ page }) => {
+  await page.goto('/#fontes');
+  await expect(page.locator('#fontes')).toBeInViewport();
+});
+
+test('Fontes holds the full citations and flags unverified ones', async ({ page }) => {
+  await page.goto('/#fontes');
+  await expect(page.locator('#source-princeton-mosaic')).toContainText('Princeton University Art Museum');
+  await expect(page.locator('#source-waterhouse-thisbe')).toContainText('[needs-verification]');
+});
+
+// The citation must land clear of the fixed nav: its first line (the artist's name) is what a reader looks for.
+for (const [scene, source] of [['ars-amatoria', 'alma-tadema-pleading'], ['apollo-daphne', 'waterhouse-apollo-daphne']]) {
+  for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    test(`the ${scene} credit lands its citation below the nav at ${size.width}px`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      await page.locator(`#scene-${scene}`).getByRole('link', { name: 'Credit' }).click();
+      const citation = page.locator(`#source-${source}`);
+      await expect(citation).toBeInViewport();
+      // smooth scrolling: wait until the page has stopped moving
+      let last = -1;
+      await expect
+        .poll(async () => {
+          const y = await page.evaluate(() => window.scrollY);
+          const still = y === last;
+          last = y;
+          return still;
+        }, { intervals: [200] })
+        .toBe(true);
+      const { gap, hit } = await page.evaluate((id) => {
+        const li = document.getElementById(id)!;
+        const navBottom = document.querySelector('[data-nav]')!.getBoundingClientRect().bottom;
+        const r = li.getBoundingClientRect();
+        const el = document.elementFromPoint(r.left + 4, r.top + 4);
+        return { gap: r.top - navBottom, hit: !!el && li.contains(el) };
+      }, `source-${source}`);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(hit).toBe(true);
+    });
+  }
+}
+
+test('the colophon names the course and credits every image', async ({ page }) => {
+  await page.goto('/');
+  const colophon = page.getByRole('contentinfo');
+  await expect(colophon).toContainText('Advanced Latin Literature · December 2026');
+  for (const credit of ['Alma-Tadema', 'Waterhouse', 'Princeton University Art Museum']) {
+    await expect(colophon).toContainText(credit);
+  }
+  await expect(colophon.getByRole('link', { name: /^Source: / })).toHaveCount(4);
+  for (const id of ['alma-tadema-pleading', 'waterhouse-apollo-daphne', 'waterhouse-thisbe', 'princeton-mosaic']) {
+    await expect(colophon.locator(`a[href="#source-${id}"]`)).toHaveCount(1);
+    await expect(page.locator(`#source-${id}`)).toHaveCount(1);
+  }
+});
+
+test('the skip link is the first tab stop and jumps to the archive', async ({ page, isMobile, browserName }) => {
+  test.skip(isMobile, 'keyboard focus order is a desktop concern');
+  test.skip(browserName === 'webkit', 'Safari does not Tab to links by default (needs Option+Tab)');
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to the archive' });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#bibliotheca')).toBeInViewport();
+});
+
+test('the skip link is the first focusable element and targets the archive', async ({ page }) => {
+  await page.goto('/');
+  const first = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('a[href], button, [tabindex="0"]');
+    return { cls: el?.className, href: el?.getAttribute('href') };
+  });
+  expect(first).toEqual({ cls: 'skip-link', href: '#bibliotheca' });
+});
+
+test('nothing overflows horizontally at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/#bibliotheca');
+  await expect(page.locator('#bibliotheca')).toBeInViewport();
+  for (const id of ['bibliotheca', 'fontes']) {
+    await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('the paper sections and colophon have no axe violations', async ({ page }) => {
+  await page.goto('/#bibliotheca');
+  await expect(page.locator('#bibliotheca')).toBeInViewport();
+  const results = await new AxeBuilder({ page }).include('#bibliotheca').include('#fontes').include('footer').analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+});
+
+test('a malformed hash still renders the page', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.goto('/#%');
+  await expect(page.getByRole('heading', { level: 1, name: 'OVIDIUS' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react';
+import { DayDial } from './DayDial.tsx';
 import styles from './Nav.module.css';
 
 const LINKS = [
@@ -20,6 +21,7 @@ export function Nav() {
       <a className={styles.brand} href="#top">
         OVIDIUS
       </a>
+      <DayDial />
       <ul className={styles.links}>
         {LINKS.map((link) => (
           <li key={link.href}>

@@ -1,11 +1,94 @@
 .frame {
   position: relative;
-  width: min(100cqi, calc(var(--maxh) * var(--arn)));
+  width: min(calc(100cqi - 2 * var(--moulding)), calc(var(--maxh) * var(--arn)));
   aspect-ratio: var(--arn);
   overflow: hidden;
   container-type: inline-size;
   background: #000;
-  box-shadow: 0 2.5rem 6rem rgb(0 0 0 / 0.55);
+}
+
+/* The moulding: the mount's padding ring around the canvas. No z-index, so the cast shadow and the
+   lamp pool (z-index -1) paint behind it, on the wall, inside the art column's stacking context.
+   Colours derive from the brass token: a dark brown ring, a warm lamp. */
+.mount {
+  --lamp-warm: color-mix(in srgb, var(--brass) 65%, white);
+  position: relative;
+  padding: var(--moulding);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brass) 20%, black), color-mix(in srgb, var(--brass) 8%, black));
+}
+
+/* The cast shadow: a pre-blurred block that only moves and fades (no per-frame paint). */
+.cast {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #000;
+  filter: blur(1.25rem);
+  opacity: var(--cast-o, 0.35);
+  transform: translate(var(--cast-x, 1.5rem), var(--cast-y, 1.25rem));
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* The lamp's pool of warm light on the wall, behind the mount. It falls on the wall only. Text sits
+   above the art column and its plate hides the pool behind words. */
+.pool {
+  position: absolute;
+  inset: -12% -25% 30%;
+  z-index: -1;
+  /* The ellipse's reach stays inside the box (55% of its width = 82% of the mount), so the box has no edge,
+     and the mask melts the top. */
+  background: radial-gradient(
+    55% 55% at 50% 8%,
+    color-mix(in srgb, var(--lamp-warm) 60%, transparent),
+    color-mix(in srgb, var(--lamp-warm) 26%, transparent) 60%,
+    transparent 92%
+  );
+  mask-image: linear-gradient(transparent, #000 18%);
+  opacity: var(--lamp, 0);
+  pointer-events: none;
+}
+
+/* The brass picture light: visible by day, lit at night. */
+.lamp {
+  position: absolute;
+  top: -0.9rem;
+  left: 50%;
+  width: clamp(4rem, 22%, 9rem);
+  height: 0.55rem;
+  translate: -50% 0;
+  border-radius: 0.15rem 0.15rem 0.5rem 0.5rem;
+  background: linear-gradient(color-mix(in srgb, var(--brass) 75%, white), color-mix(in srgb, var(--brass) 65%, black));
+  box-shadow: 0 0.15rem 0.35rem color-mix(in srgb, black 45%, transparent);
+  pointer-events: none;
+}
+
+/* Its glow reaches down to the canvas's top edge and stops there. */
+.lamp::after {
+  content: '';
+  position: absolute;
+  inset: 100% -10% auto;
+  height: calc(0.35rem + var(--moulding));
+  background: radial-gradient(50% 100% at 50% 0, color-mix(in srgb, var(--lamp-warm) 90%, transparent), transparent);
+  opacity: var(--lamp, 0);
+}
+
+/* Warm light on the moulding, weighted to the top rail where the lamp hangs: the mount's padding ring only
+   (same mask as the moulding colonnade), so the canvas is untouched. Only its opacity changes per frame. */
+.glint {
+  position: absolute;
+  inset: 0;
+  padding: var(--moulding);
+  background: linear-gradient(
+    color-mix(in srgb, var(--brass) 70%, transparent),
+    color-mix(in srgb, var(--brass) 18%, transparent) 40%,
+    transparent 85%
+  );
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+  opacity: var(--lamp, 0);
+  pointer-events: none;
 }
 
 .plane {

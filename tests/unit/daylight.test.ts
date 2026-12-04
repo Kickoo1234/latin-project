@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { alphaOver, contrastRatio, hexToRgb, rgbChannels, type Hex } from '../../src/lib/colour.ts';
 import {
   AA,
+  BAND_END_SVH,
+  BAND_START_SVH,
   BRASS,
   BRASS_DAY,
   INK,
@@ -188,21 +190,24 @@ test('daylightVars at noon: noon colonnade only, lamp off, sun at the top of the
   assert.equal(v['--moon'], '0');
   assert.equal(v['--col-y'], '52%');
   assert.equal(v['--col-skew'], '8deg');
+  assert.equal(v['--cast-x'], '1.5rem');
+  assert.equal(v['--cast-y'], '1.25rem');
 });
 
 test('daylightVars at dusk: dusk colonnade at full strength, leaning and high', () => {
   const v = daylightVars(0.5, false);
-  assert.equal(v['--col-dusk'], '0.59');
+  assert.equal(v['--col-dusk'], '0.44');
   assert.equal(v['--col-noon'], '0');
   assert.equal(v['--col-night'], '0');
   assert.equal(v['--col-skew'], '38deg');
   assert.equal(v['--col-y'], '4%');
   assert.equal(v['--cast-x'], '6rem');
+  assert.equal(v['--cast-y'], '1rem');
 });
 
 test('daylightVars at night: moonlight, lamp on, crescent moon at the horizon', () => {
   const v = daylightVars(1, false);
-  assert.equal(v['--col-night'], '0.18');
+  assert.equal(v['--col-night'], '0.11');
   assert.equal(v['--col-dusk'], '0');
   assert.equal(v['--lamp'], '1');
   assert.equal(v['--moon'], '1');
@@ -210,6 +215,7 @@ test('daylightVars at night: moonlight, lamp on, crescent moon at the horizon', 
   assert.equal(v['--dial-x'], '16');
   assert.equal(v['--dial-y'], '16');
   assert.equal(v['--cast-x'], '0rem');
+  assert.equal(v['--cast-y'], '2rem');
 });
 
 test('daylightVars under reduced motion: geometry at rest, colour and lamp still follow the day', () => {
@@ -217,14 +223,23 @@ test('daylightVars under reduced motion: geometry at rest, colour and lamp still
     const v = daylightVars(day, true);
     for (const [key, value] of Object.entries(REST_GEOMETRY)) assert.equal(v[key], value);
   }
+  assert.equal(REST_GEOMETRY['--cast-y'], daylightVars(0, false)['--cast-y']);
   assert.equal(daylightVars(1, true)['--lamp'], '1');
-  assert.equal(daylightVars(0.5, true)['--col-dusk'], '0.59');
+  assert.equal(daylightVars(0.5, true)['--col-dusk'], '0.44');
 });
 
 test('daylightVars layer strengths never exceed the strongest stripe', () => {
   for (let i = 0; i <= 100; i++) {
     const v = daylightVars(i / 100, false);
     const total = Number(v['--col-noon']) + Number(v['--col-dusk']) + Number(v['--col-night']);
-    assert.ok(total <= 0.5901, `day ${i / 100}: ${total}`);
+    assert.ok(total <= 0.4401, `day ${i / 100}: ${total}`);
   }
+});
+
+test('the colonnade wall mask uses the same band as wallBand', () => {
+  const css = readSrc('src/gallery/Colonnade.module.css');
+  const m = css.match(/\.wall\s*\{[^}]*?mask-image:\s*linear-gradient\(\s*transparent\s+([\d.]+)svh\s*,\s*#000\s+([\d.]+)svh\s*\)/);
+  assert.ok(m, 'the .wall mask stops are no longer "transparent Nsvh, #000 Msvh"');
+  assert.equal(Number(m[1]), BAND_START_SVH);
+  assert.equal(Number(m[2]), BAND_END_SVH);
 });

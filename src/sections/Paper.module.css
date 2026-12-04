@@ -1,0 +1,156 @@
+.paper {
+  --focus: var(--ink-brass);
+  position: relative;
+  z-index: 6;
+  padding: 12svh clamp(1rem, 8vw, 8rem) 8svh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.rise {
+  margin-top: 6svh;
+  box-shadow: 0 -3rem 6rem color-mix(in srgb, var(--wall-night) 45%, transparent);
+}
+
+.flat {
+  padding-top: 4svh;
+}
+
+.heading {
+  margin: 0;
+  font: 400 clamp(1.8rem, 9vw, 3.6rem) / 1 var(--font-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.kicker {
+  margin: 0.6rem 0 2.6rem;
+  color: var(--ink-brass);
+  font: italic 400 1.3rem/1.3 var(--font-display);
+}
+
+.group {
+  max-width: 52rem;
+  margin-top: 2.2rem;
+}
+
+.groupHeading {
+  margin: 0 0 0.6rem;
+  color: var(--ink-brass);
+  font: 500 0.8rem/1 var(--font-body);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.rows,
+.parts,
+.citations,
+.credits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.rowMain {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr auto;
+  gap: 1rem;
+  align-items: baseline;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.8rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowMain:hover,
+.part:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.numeral {
+  color: var(--ink-brass);
+  font: 500 1rem var(--font-display);
+}
+
+.rowTitle {
+  font-size: 1.1rem;
+}
+
+.rowMeta {
+  color: var(--ink-dim);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.flag {
+  color: var(--ink-brass);
+  font-size: 0.8rem;
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0 0 0.9rem 3.4rem;
+}
+
+.part {
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  background: none;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.citation {
+  padding: 0.5rem 0 0.5rem 2rem;
+  line-height: 1.5;
+  text-indent: -2rem;
+  overflow-wrap: anywhere;
+}
+
+.colophon {
+  padding-top: 3rem;
+  padding-bottom: 4rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  color: var(--ink-dim);
+  font-size: 0.9rem;
+}
+
+.colophon p,
+.colophon .credits {
+  max-width: 52rem;
+  margin: 0 0 0.6rem;
+}
+
+.colophon .credits li {
+  margin-bottom: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+.colophon a {
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .rowMain {
+    grid-template-columns: 2rem 1fr;
+  }
+
+  .rowMeta {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .parts {
+    padding-left: 3rem;
+  }
+}
