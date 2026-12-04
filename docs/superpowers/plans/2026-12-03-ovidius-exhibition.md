@@ -14,6 +14,11 @@
 - **React components** read the registry. Motion's `useScroll`/`useTransform` drive transforms and opacity, with no per-frame React renders.
 - **The day** (*Ab Meridie ad Noctem*, Tasks 11–15): each room paints its own wall in static CSS, and one hook (`useDaylight`) writes the day's CSS custom properties to `<html>` on scroll. Those properties drive the colonnade light, the cast shadows, the picture lamp, the nav backdrop and the day dial.
 - **The continuous day** (Tasks 19–22, owner-approved 2026-12-04): one fixed wall for the whole screen replaces the per-room walls. The day moves on every scroll step after the cover, the text tone follows it, and the picture lamp lights the painting at night. Part 3's Global Constraints supersede the matching lines below.
+- **Clean seams, bronze placards and the scroll guide** (Tasks 23–27, owner-approved 2026-12-04):
+  - the cover is static, with stripes reaching the top of the wall and a solid nav with a straight edge;
+  - bronze placards (sunlit by day, darkening to night bronze) replace the soft text plates;
+  - a scroll guide down the right edge, whose marker moves at one steady speed with the page, replaces the day dial in the nav.
+  Part 4's Global Constraints supersede the matching lines below.
 - **The reader** is a native `<dialog>` synced to the query string through the History API.
 
 **Tech Stack:**
@@ -6650,5 +6655,1624 @@ Report to the owner:
   - the plain-text stretch, where kickers lose their brass between day 0.08 and 0.44;
   - the strength of the haze;
 - the manual checks: a real iPhone in Safari (the fixed wall while the URL bar collapses), VoiceOver, and macOS Reduce Motion (the colours still change, the stripes hold still).
+
+The owner commits.
+
+---
+
+## Part 4: Clean seams, bronze placards and the scroll guide (Tasks 23–27)
+
+> ⛔ **NEVER commit (or push). Always wait for the owner.** Every task ends with a checkpoint: stop, list the changed files, and let the owner commit. Never run `git commit`, `git push`, `git stash`, `git reset` or `git checkout`.
+
+The owner's decisions, 2026-12-04. The spec's revised sections are marked "revised 2026-12-04, Part 4": §4.1, §4.2, §4.3, §4.4, §4.5, §5, §7, §8 and §9.
+- **The cover** is static while you scroll. It neither lifts nor fades, and scrolls away as one solid page. Its bottom edge is the only line between it and Room I.
+- **Bronze placards** replace the soft text plates. Each is a physical slab with straight edges, a lit bevel, a few pixels of thickness, an engraved double line, and a shadow that follows the day. The slab is sunlit bronze by day and darkens into night bronze (the owner chose option B, "sunlit by day", over a placard that stays dark all day).
+- **The nav** is a solid bar with a straight bottom edge and a brass hairline. It has no fade (option 2).
+- **The scroll guide** replaces the day dial in the nav (option C). It is a line down the right edge with named, clickable stops. Its marker moves at one steady speed with the scroll, and the Roman hour sits beside it.
+
+Rulings made while planning. Each is stated so the owner can veto it:
+- **Stripes cover the whole wall at every hour.** At noon the stripes began halfway down the screen, behind a soft fade (the "roof shade"). That fade is what showed under the cover. With the stripes filling the screen, the cover's edge is the only seam. The cost: the noon roof shade and the stripes' vertical "climb" toward dusk are no longer visible (they still lean, widen and recolour). *If wrong:* restore the roof shade with a straight top edge instead of a fade.
+- **Placard text is plain ink by day.** The approved sunlit bronze is too dark for dim ink (3.5:1) or the day-tone brass kicker (3.0:1) to pass AA. In the rooms and the guide, "plain" now runs from noon to day 0.44, so every role takes the full text colour, as the mockup showed. The hero keeps its brass. *If wrong:* the placard's noon bronze has to be much paler (about `#c8b080`, close to the wall).
+- **The placard darkens over day 0.2 to 0.32.** I measured several curves. This one keeps the readability dip short (AA misses only between day 0.231 and 0.26) and above 3.29:1. A gentler curve lengthens the dip, and a steeper one makes the change abrupt.
+- **The placard's shadow moves at 0.2× the painting's reach, with a 0.4rem blur.** Any further and, at 800px, the text placard's dusk shadow would reach the canvas of the flipped Room II. A test checks this.
+- **The credit placard sits above the painting's cast shadow** (`.tomb { z-index: 0 }`). The credit's contrast then depends only on the placard.
+- **The guide's links take no tab stop and the guide is `aria-hidden`.** The nav already offers the same links to keyboard and screen-reader users. *If wrong:* make the guide a second labelled `<nav>` with tabbable links.
+- **The guide's right lane is 12rem above 1000px** (the spec first said 11rem). Measured with the real fonts at 1280px, the longest label ("BIBLIOTHECA") reaches 137px from the screen's right edge, and the longest hour ("PRIMA VIGILIA") reaches 150px. A text placard reaches up to 1.75rem past its text. 12rem leaves at least 14px between them, and 11rem would overlap. On screens wider than the 1440px stage, the margin beside the stage counts toward the lane. *If wrong:* the labels can shrink and the lane narrow.
+- **The hero keeps its centring and its padding.** Padding it 12rem on both sides would squeeze its title at 1001px (it is 660px wide there), and padding one side would push the cover off centre. Centring alone keeps the title clear: at 1001px its letters end about 20px left of the nearest label. A test checks this at 1001, 1280 and 1920.
+- **All of the guide's text is in the full text colour** (no dim role). Measured over the wall and its stripes, at 1280px with each room centred, full colour gives at least 5.6:1. Dim marble over the brightest dusk stripe would come close to the AA line.
+- **At 1000px and below the guide shows only the line and the marker.** Labels would collide with content there (the nav collapses at the same breakpoint).
+
+### Global Constraints for Tasks 23–27
+These supersede the matching lines in the earlier Global Constraints. Every other line still holds.
+- **NEVER commit, push, stash, reset or check out.** Each task ends with a checkpoint. The owner commits.
+- **Motion, per frame:** only `transform` and `opacity` change, directly or through the custom properties that feed them, plus two colours: the nav backdrop (`--nav-bg`) and the placard faces (`--placard`). `useDaylight` still writes `--wall` as a test hook; no CSS reads it after Task 25. The guide's progress (`--guide-p`) is written on the guide element only, and feeds transforms only.
+- **Tones:** `plainFor(day)` is `day < PLAIN_TO` (0.44). `useDaylight` sets `data-tone` and `data-plain` on each `[data-scene]` and on `[data-guide]`.
+- **Contrast** (unit-tested at every 0.001 of the day):
+  - on the placard, every text role meets AA outside [0.23, 0.26], and is at least 3.29 everywhere;
+  - on the bare wall (the guide's labels), every role meets AA outside [0.2, 0.29), and is at least `TEXT_FLOOR` everywhere;
+  - focus rings are at least 3:1 on both.
+- **Tokens (exact):**
+
+  | Token / constant | Value |
+  |---|---|
+  | `--bronze-noon` / `BRONZE.noon` | `#b49868` (180 152 104) |
+  | `--bronze-noon-ch` | `180 152 104` |
+  | `--bronze-dusk` / `BRONZE.dusk` | `#422614` (66 38 20) |
+  | `--bronze-night` / `BRONZE.night` | `#2a170c` (42 23 12) |
+  | `PLACARD_DIM_FROM` / `PLACARD_DIM_TO` | `0.2` / `0.32` |
+  | `--guide-lane` | `12rem` above 1000px, `0px` at 1000px and below |
+  | `NEAR_PX` | `22` |
+- **Paintings:** unchanged. By day nothing draws over a canvas, and that now includes the placards' shadows.
+- **Breakpoints:** 1000px (the nav collapses to its Menu, and the guide drops its labels, hour and clicks); 760px (the stage stacks).
+
+---
+
+### Task 23: Clean seams: a static cover, stripes to the top, a straight nav edge
+
+**Files:**
+- Modify: `src/sections/Hero.tsx`
+- Modify: `src/lib/motion-math.ts` (remove `heroFrame`)
+- Modify: `tests/unit/motion-math.test.ts` (remove the `heroFrame` test and its import)
+- Modify: `src/gallery/Colonnade.module.css` (append one rule)
+- Modify: `src/sections/Nav.module.css` (`.nav::before`)
+- Modify: `src/styles/global.css` (one comment)
+- Modify: `tests/e2e/helpers.ts` (add `twoFrames` and `pngPixels`)
+- Test: `tests/e2e/shell.spec.ts`, `tests/e2e/daylight.spec.ts`
+
+**Interfaces:**
+- Consumes: nothing new.
+- Produces: `twoFrames(page): Promise<unknown>` and `pngPixels(page, png: Buffer): Promise<{ width: number; height: number; data: number[] }>` in `tests/e2e/helpers.ts`, which Tasks 25 and 26 use. `heroFrame` no longer exists.
+
+- [ ] **Step 1: Add the two test helpers**
+
+Append to `tests/e2e/helpers.ts`:
+```ts
+/** Waits two animation frames, so scroll-driven custom properties and transforms have been painted. */
+export const twoFrames = (page: Page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+/** Decodes a PNG screenshot in the page: RGBA bytes, row by row. */
+export function pngPixels(page: Page, png: Buffer): Promise<{ width: number; height: number; data: number[] }> {
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    return { width: img.width, height: img.height, data: Array.from(ctx.getImageData(0, 0, img.width, img.height).data) };
+  }, png.toString('base64'));
+}
+```
+
+- [ ] **Step 2: Write the failing tests**
+
+Append to `tests/e2e/shell.spec.ts` (and add `twoFrames` to its imports from `./helpers.ts`; add the import line if the file has none):
+```ts
+test('the cover scrolls away as one solid page: it neither lifts nor fades', async ({ page }) => {
+  await page.goto('/');
+  const header = page.locator('header');
+  const inner = page.locator('header h1').locator('..');
+  // The load entrance (a CSS animation on each child) has finished.
+  await expect
+    .poll(() => header.evaluate((h) => h.getAnimations({ subtree: true }).every((a) => a.playState === 'finished')))
+    .toBe(true);
+  const look = () => inner.evaluate((el) => ({ transform: getComputedStyle(el).transform, opacity: getComputedStyle(el).opacity }));
+  const before = await look();
+  expect(before).toEqual({ transform: 'none', opacity: '1' });
+  const vh = page.viewportSize()!.height;
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(vh * 0.6));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(vh * 0.5);
+  await twoFrames(page);
+  expect(await look()).toEqual(before);
+  // The cover moved with the page, no more and no less.
+  expect(await header.evaluate((h) => h.getBoundingClientRect().top + window.scrollY)).toBe(0);
+});
+```
+
+Append to `tests/e2e/daylight.spec.ts` (and add `pngPixels` and `twoFrames` to its helper imports):
+```ts
+test('right under the cover the stripes already show: nothing fades in between the cover and Room I', async ({ page }) => {
+  await page.goto('/');
+  const vp = page.viewportSize()!;
+  const coverBottom = await page.locator('header').evaluate((h) => h.getBoundingClientRect().bottom + window.scrollY);
+  // The cover's bottom edge at the middle of the screen: still noon.
+  await scrollToY(page, Math.round(coverBottom - vp.height / 2));
+  await expect.poll(() => cssVar(page, '--day')).toBe('0');
+  await twoFrames(page);
+  // A 12px strip of bare wall just under the cover's edge (Room I's empty top padding).
+  const png = await page.screenshot({ clip: { x: 0, y: Math.round(vp.height / 2) + 4, width: vp.width, height: 12 } });
+  const { width, height, data } = await pngPixels(page, png);
+  const columns: number[] = [];
+  for (let x = 0; x < width; x++) {
+    let sum = 0;
+    for (let y = 0; y < height; y++) {
+      const i = (y * width + x) * 4;
+      sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    }
+    columns.push(sum / height);
+  }
+  // The noon stripes (white, screened at 0.4) lift the wall by about 28 luma. A plain wall varies by at most the far
+  // word's 6% ink (about 11). Before Part 4 the noon stripes began halfway down the screen, behind a soft fade.
+  expect(Math.max(...columns) - Math.min(...columns)).toBeGreaterThan(16);
+});
+
+test('the nav ends in a straight edge: solid to its bottom, the paper untouched right under it', async ({ page }) => {
+  await page.goto('/');
+  const navBottom = await page.locator('nav[data-nav]').evaluate((n) => n.getBoundingClientRect().bottom);
+  const paperTop = await page.locator('#bibliotheca').evaluate((s) => s.getBoundingClientRect().top + window.scrollY);
+  // The archive's top edge at the top of the screen: its empty top padding lies under and just below the nav.
+  await scrollToY(page, Math.round(paperTop));
+  await expect.poll(() => cssVar(page, '--nav-bg')).toBe('15 10 14');
+  await twoFrames(page);
+  // The left half only: on phones the Menu button's border sits near the bar's bottom on the right.
+  const width = Math.round(page.viewportSize()!.width * 0.5);
+  const strip = async (y: number) => {
+    const { data } = await pngPixels(page, await page.screenshot({ clip: { x: 0, y, width, height: 4 } }));
+    const out: number[][] = [];
+    for (let i = 0; i < data.length; i += 4) out.push([data[i], data[i + 1], data[i + 2]]);
+    return out;
+  };
+  const near = (px: number[], want: number[]) => px.every((v, c) => Math.abs(v - want[c]) <= 3);
+  // The bar's last rows are its backdrop, the night wall (no fade into the page)...
+  expect((await strip(Math.floor(navBottom) - 6)).every((px) => near(px, [15, 10, 14]))).toBe(true);
+  // ...and the paper just under its edge is untouched (the brass hairline is the 1px row between them).
+  expect((await strip(Math.ceil(navBottom) + 2)).every((px) => near(px, [240, 233, 217]))).toBe(true);
+});
+```
+
+- [ ] **Step 3: Run them to verify they fail**
+
+Run: `npx playwright test tests/e2e/shell.spec.ts tests/e2e/daylight.spec.ts --project=chromium -g "solid page|already show|straight edge"`
+Expected: all three FAIL:
+- the cover's opacity and transform change when scrolled;
+- the strip under the cover is flat, with a column range of about 0–11;
+- the nav's last rows are part-transparent, mixing night and paper.
+
+- [ ] **Step 4: Make the cover static**
+
+Replace `src/sections/Hero.tsx` with:
+```tsx
+import styles from './Hero.module.css';
+
+/** The cover (spec §5): static while scrolling. It scrolls away as one solid noon page; only the load entrance moves it. */
+export function Hero() {
+  return (
+    <header className={styles.hero} data-day="0" data-tone="day">
+      <div className={styles.inner}>
+        <h1 className={styles.title}>OVIDIUS</h1>
+        <div className={styles.rule} aria-hidden="true" />
+        <p className={styles.subtitle} lang="la">
+          Amor et Metamorphosis
+        </p>
+        <p className={styles.desc}>
+          An exhibition in three rooms: love as an art, love as a force, love as a tragedy. Select the numbered
+          objects in each painting to read the works.
+        </p>
+        <div className={styles.actions}>
+          <a className={styles.primary} href="#ars-amatoria">
+            Enter the exhibition
+          </a>
+          <a className={styles.secondary} href="#bibliotheca">
+            Go to the archive
+          </a>
+        </div>
+      </div>
+    </header>
+  );
+}
+```
+
+In `src/lib/motion-math.ts`, delete `heroFrame` and its doc comment (the block starting `/** progress = scrollY / viewport height. */`). In `tests/unit/motion-math.test.ts`, delete the test `'heroFrame lifts and fades the hero as the first viewport scrolls away'` and remove `heroFrame` from the import list. Confirm nothing else uses it: `grep -rn heroFrame src tests` prints nothing.
+
+In `src/styles/global.css`, the `overflow-anchor` comment reads "scroll-linked parallax transforms (hero lift, scene drift)". Change it to "(scene drift)".
+
+- [ ] **Step 5: Let the wall's stripes fill the screen**
+
+Append to `src/gallery/Colonnade.module.css`:
+```css
+/* The wall's stripes cover the whole screen at every hour (spec §4.3, Part 4). The box reaches 110% of the screen
+   above it, so --col-y (at most 52% of the box's height, at noon) never uncovers the top edge; with no mask, nothing
+   fades in: under the cover, Room I's wall is already striped. The moulding keeps its band and fades. */
+.wall > .stripes {
+  inset: -110% -40% 0;
+  mask-image: none;
+}
+```
+Check the geometry once by hand. The box is 2.1 screens tall. At noon (`--col-y` 52%) its top sits at −1.1 + 1.092 = −0.008 screens. At dusk (4%) its bottom sits at 1.084 screens. So the screen stays covered at every hour, and under the reduced-motion rest geometry (20%).
+
+- [ ] **Step 6: Give the nav a straight edge**
+
+In `src/sections/Nav.module.css`, replace the comment and the rule `.nav::before { … }` with:
+```css
+/* A solid bar to its bottom edge, finished with a 1px brass hairline (spec §7, Part 4): no gradient into the page.
+   Only its colour (--nav-bg, the wall under it, "r g b") changes per frame. Opaque, so the links' contrast depends
+   only on --nav-bg (daylight navTone). */
+.nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: rgb(var(--nav-bg, var(--wall-noon-ch)));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--brass) 55%, transparent);
+  pointer-events: none;
+}
+```
+
+- [ ] **Step 7: Run the new tests, then re-measure the night-pixel test**
+
+Run: `npx playwright test tests/e2e/shell.spec.ts tests/e2e/daylight.spec.ts`
+Expected: the three new tests PASS on chromium, webkit and iphone.
+
+`'the wall paints real night pixels at the end of the day'` relied on "the colonnade mask has faded the stripes out" at the bottom of the screen, and the stripes now reach it.
+- If it fails, log the measured mean and brightest pixel per channel for each project.
+- Reset its bounds from those numbers: the mean within (measured + 4) of the night wall, and the brightest pixel within (measured + 8).
+- Rewrite its comment to say the night stripes are part of the strip.
+- Confirm it still fails for the noon canvas (200, 186, 158) and for the dusk wall (70, 38, 22). Temporarily set `[data-daylight-wall] { display: none }` through `page.addStyleTag` in a scratch copy, run, see FAIL, and remove the scratch copy.
+
+- [ ] **Step 8: Run the affected suites and the checks**
+
+Run: `npm run typecheck && npm run lint && npm run test:unit && npx playwright test tests/e2e/daylight.spec.ts tests/e2e/shell.spec.ts tests/e2e/a11y.spec.ts tests/e2e/art-light.spec.ts tests/e2e/gallery.spec.ts`
+Expected: all PASS, apart from the known skips.
+
+`a11y.spec`'s `'the hero does not move or fade with scroll'` (reduced motion) still passes, because the cover is now static in every mode.
+
+In `art-light.spec`'s `'by day and at dusk nothing tints the canvas'`, the clip is computed below "the nav and its fading backdrop". The +60 margin stays, and the comment changes to "below the nav".
+
+- [ ] **Step 9: Look at it**
+
+Take screenshots at 1440×900 and 390×844:
+- the cover's bottom edge at mid-screen;
+- the archive's top under the nav.
+
+Save them to `.superpowers/sdd/2026-12-03-ovidius-exhibition/shots/t23-*.png` and look at them. Expect a straight cover edge with the stripes right under it, and a solid nav ending in a thin brass line over the paper.
+
+- [ ] **Step 10: Checkpoint (no commit)**
+
+List the changed files and stop. The owner commits.
+
+### Task 24: Placard maths (pure, TDD) and plain text from noon
+
+This task adds the placard's colour to the day and widens "plain" to start at noon. The page's look changes only slightly here: kickers and dim text in the rooms turn full ink at noon. Task 25 draws the placards.
+
+**Files:**
+- Modify: `src/lib/daylight.ts`
+- Modify: `src/styles/tokens.css`
+- Test: `tests/unit/daylight.test.ts`, `tests/e2e/tones.spec.ts`
+
+**Interfaces:**
+- Consumes: `mixRgb`, `rgbChannels`, `relativeLuminance` (colour.ts); `smoothstep` (motion-math.ts).
+- Produces, from `src/lib/daylight.ts`:
+  - `BRONZE: { noon: Rgb; dusk: Rgb; night: Rgb }`;
+  - `PLACARD_DIM_FROM = 0.2` and `PLACARD_DIM_TO = 0.32`;
+  - `placardColor(day: Day): Rgb`;
+  - `plainFor(day) = day < PLAIN_TO` (`PLAIN_FROM` is removed);
+  - `daylightVars(...)['--placard']`, the placard's face as `"r g b"`.
+- Produces, from `src/styles/tokens.css`: `--bronze-noon`, `--bronze-noon-ch`, `--bronze-dusk` and `--bronze-night`.
+
+- [ ] **Step 1: Write the failing unit tests**
+
+In `tests/unit/daylight.test.ts`:
+- Remove `PLAIN_FROM` from the import list.
+- Add `BRONZE`, `PLACARD_DIM_FROM`, `PLACARD_DIM_TO` and `placardColor` to it.
+- Add `relativeLuminance` and `type Rgb` to the `colour.ts` import.
+
+Replace the test `'plainFor covers the middle browns, PLAIN_FROM to PLAIN_TO exclusive'` with:
+```ts
+test('plainFor: plain from noon until PLAIN_TO (exclusive)', () => {
+  assert.equal(plainFor(0), true);
+  assert.equal(plainFor(0.25), true);
+  assert.equal(plainFor(0.4399), true);
+  assert.equal(plainFor(PLAIN_TO), false);
+  assert.equal(plainFor(0.5), false);
+  assert.equal(plainFor(1), false);
+});
+```
+
+Replace `roleContrasts` and the two tests that use it (`'every text role meets AA at every point of the day outside the dip [0.2, 0.29)'` and `'no text role ever drops below TEXT_FLOOR, even in the dip'`) with:
+```ts
+/** Every text role as drawn at this point of the day, on a background: the placard's face, or the bare wall. */
+function roleContrasts(day: number, bg: Rgb): Record<string, number> {
+  const tone = TONES[toneFor(day)];
+  const plain = plainFor(day);
+  const dim = plain ? tone.fg : alphaOver(tone.fg, tone.dim, bg);
+  const accent = plain ? tone.fg : tone.accent;
+  return { fg: contrastRatio(tone.fg, bg), dim: contrastRatio(dim, bg), accent: contrastRatio(accent, bg) };
+}
+
+test('on the placard, every text role meets AA at every point of the day outside its dip [0.23, 0.26]', () => {
+  for (let i = 0; i <= 1000; i++) {
+    const day = i / 1000;
+    if (day >= 0.23 && day <= 0.26) continue;
+    for (const [role, ratio] of Object.entries(roleContrasts(day, placardColor(day)))) {
+      assert.ok(ratio >= AA, `day ${day} ${role}: ${ratio.toFixed(2)} < ${AA}`);
+    }
+  }
+});
+
+test('on the placard, no text role ever drops below 3.29, even in the dip', () => {
+  let min = Infinity;
+  for (let i = 0; i <= 1000; i++) {
+    for (const ratio of Object.values(roleContrasts(i / 1000, placardColor(i / 1000)))) min = Math.min(min, ratio);
+  }
+  assert.ok(min >= TEXT_FLOOR, `minimum ${min.toFixed(3)}`);
+  // Measured while planning: 3.294, at day 0.249, where the day tone gives way to the night tone.
+  assert.ok(min >= 3.29, `minimum ${min.toFixed(3)}`);
+});
+
+test('on the bare wall (the scroll guide labels), every text role meets AA outside the dip [0.2, 0.29)', () => {
+  for (let i = 0; i <= 1000; i++) {
+    const day = i / 1000;
+    if (day >= 0.2 && day < 0.29) continue;
+    for (const [role, ratio] of Object.entries(roleContrasts(day, wallColor(day)))) {
+      assert.ok(ratio >= AA, `day ${day} ${role}: ${ratio.toFixed(2)} < ${AA}`);
+    }
+  }
+});
+
+test('on the bare wall, no text role ever drops below TEXT_FLOOR, even in the dip', () => {
+  for (let i = 0; i <= 1000; i++) {
+    for (const [role, ratio] of Object.entries(roleContrasts(i / 1000, wallColor(i / 1000)))) {
+      assert.ok(ratio >= TEXT_FLOOR, `day ${i / 1000} ${role}: ${ratio.toFixed(2)} < ${TEXT_FLOOR}`);
+    }
+  }
+});
+```
+
+After `'the focus ring stays above 3:1 against the wall at every point of the day (WCAG 2.2 non-text)'`, add:
+```ts
+test('the focus ring stays above 3:1 on the placard at every point of the day (the legend buttons sit on it)', () => {
+  let min = Infinity;
+  for (let i = 0; i <= 1000; i++) {
+    const day = i / 1000;
+    const ratio = contrastRatio(focusColour(day), placardColor(day));
+    min = Math.min(min, ratio);
+    assert.ok(ratio >= 3, `day ${day}: focus ring ${ratio.toFixed(2)} < 3`);
+  }
+  assert.ok(min >= 3.29, `minimum ${min.toFixed(3)}`);
+});
+```
+
+Add the placard's own tests:
+```ts
+test('placardColor: sunlit bronze until the light leaves, dusk bronze from PLACARD_DIM_TO, night bronze at night', () => {
+  assert.deepEqual(placardColor(0), BRONZE.noon);
+  assert.deepEqual(placardColor(PLACARD_DIM_FROM), BRONZE.noon);
+  assert.deepEqual(placardColor(PLACARD_DIM_TO), BRONZE.dusk);
+  assert.deepEqual(placardColor(0.5), BRONZE.dusk);
+  assert.deepEqual(placardColor(1), BRONZE.night);
+  assert.equal(PLACARD_DIM_FROM, 0.2);
+  assert.equal(PLACARD_DIM_TO, 0.32);
+});
+
+test('placardColor only ever darkens as the day goes on', () => {
+  let last = Infinity;
+  for (let i = 0; i <= 1000; i++) {
+    const l = relativeLuminance(placardColor(i / 1000));
+    assert.ok(l <= last + 1e-12, `day ${i / 1000}: ${l} > ${last}`);
+    last = l;
+  }
+});
+
+test('daylightVars writes the placard face as --placard, with or without reduced motion', () => {
+  for (let i = 0; i <= 100; i++) {
+    const day = i / 100;
+    assert.equal(daylightVars(day, false)['--placard'], rgbChannels(placardColor(day)));
+    assert.equal(daylightVars(day, true)['--placard'], rgbChannels(placardColor(day)));
+  }
+});
+
+test('the bronze tokens match BRONZE, and --bronze-noon-ch is the noon face as channels', () => {
+  const css = readSrc('src/styles/tokens.css');
+  assert.deepEqual(hexToRgb(declared(css, ':root', 'bronze-noon') as Hex), BRONZE.noon);
+  assert.deepEqual(hexToRgb(declared(css, ':root', 'bronze-dusk') as Hex), BRONZE.dusk);
+  assert.deepEqual(hexToRgb(declared(css, ':root', 'bronze-night') as Hex), BRONZE.night);
+  assert.equal(declared(css, ':root', 'bronze-noon-ch').replace(/\s*\/\*.*$/, ''), rgbChannels(BRONZE.noon));
+  assert.deepEqual(BRONZE, { noon: [180, 152, 104], dusk: [66, 38, 20], night: [42, 23, 12] });
+});
+```
+Place them after the helper definitions (`readSrc`, `declared`), so those are in scope.
+
+- [ ] **Step 2: Run them to verify they fail**
+
+Run: `npm run test:unit`
+Expected: FAIL, with errors that `BRONZE`, `placardColor`, `PLACARD_DIM_FROM` and `PLACARD_DIM_TO` are not exported, and `plainFor(0)` is false.
+
+- [ ] **Step 3: Implement**
+
+In `src/lib/daylight.ts`, replace the plain block:
+```ts
+/** Between these days the wall is a middle brown: dim text and accents take the full text colour (spec §4.2). */
+export const PLAIN_FROM = 0.08;
+export const PLAIN_TO = 0.44;
+export const plainFor = (day: Day): boolean => day > PLAIN_FROM && day < PLAIN_TO;
+```
+with:
+```ts
+/**
+ * Below this day, in the rooms and the scroll guide, dim text and accents take the full text colour (spec §4.2):
+ * sunlit bronze is too dark for dim ink or the day-tone brass to pass AA, and the light then passes through the
+ * middle browns. The hero is not a room: it keeps its brass.
+ */
+export const PLAIN_TO = 0.44;
+export const plainFor = (day: Day): boolean => day < PLAIN_TO;
+```
+
+After `wallColor`, add:
+```ts
+/** The bronze placards' faces (spec §4.4, §4.5). */
+export const BRONZE = {
+  noon: [180, 152, 104], // #b49868, sunlit
+  dusk: [66, 38, 20], // #422614
+  night: [42, 23, 12], // #2a170c
+} as const satisfies Record<string, Rgb>;
+
+/** The light leaves the placards between these days (spec §4.4): short, so their text's dip below AA is short. */
+export const PLACARD_DIM_FROM = 0.2;
+export const PLACARD_DIM_TO = 0.32;
+
+/** A placard's face at any point in the day: sunlit bronze, dusk bronze once the light has left, then night bronze on the wall's own night curve. */
+export function placardColor(day: Day): Rgb {
+  if (day < 0.5) {
+    return mixRgb(BRONZE.noon, BRONZE.dusk, smoothstep((day - PLACARD_DIM_FROM) / (PLACARD_DIM_TO - PLACARD_DIM_FROM)));
+  }
+  return mixRgb(BRONZE.dusk, BRONZE.night, s2(day));
+}
+```
+
+In `daylightVars`:
+- add `'--placard': rgbChannels(placardColor(day)),` straight after the `'--wall'` entry;
+- change the comment above `'--wall'` to `// The same colour as channels: a test hook (the e2e specs read it); no CSS reads it.`;
+- change the function's doc comment to: "Two colours change per frame: `--placard` (the placard faces) and the nav backdrop, written by useDaylight. The wall itself and the colonnade crossfade fixed layers."
+
+In `src/styles/tokens.css`, add after `--wall-night`:
+```css
+  --bronze-noon: #b49868;
+  --bronze-noon-ch: 180 152 104; /* the noon face as channels, for rgb(var(--placard, …)) before scripts run; checked in daylight.test.ts */
+  --bronze-dusk: #422614;
+  --bronze-night: #2a170c;
+```
+Then change the `[data-plain]` comment's first line to: "Below daylight PLAIN_TO (spec §4.2), in the rooms and the scroll guide, dim text, accents and focus rings take the full text colour, so nothing is fainter than the main text."
+
+- [ ] **Step 4: Run the unit tests**
+
+Run: `npm run test:unit`
+Expected: PASS. Use the numbers checked while planning to sanity-check the output:
+- placard minimum 3.294 at day 0.249, with AA missed only between 0.231 and 0.26;
+- wall minimum 3.36;
+- focus ring on the placard at least 3.294.
+
+- [ ] **Step 5: Update the e2e expectation that changed**
+
+In `tests/e2e/tones.spec.ts`, Room I is now plain at its reading position.
+- Add a `plain` field to `ROOMS`: `true` for `ars-amatoria`, `false` for the other two.
+- In `'room ${room.id} takes the day's tone at its reading position, and has text plates'`, replace `expect(await scene.getAttribute('data-plain')).toBeNull();` with:
+```ts
+    expect(await scene.getAttribute('data-plain')).toBe(room.plain ? '' : null);
+```
+
+- [ ] **Step 6: Run the checks**
+
+Run: `npm run typecheck && npm run lint && npx playwright test tests/e2e/tones.spec.ts tests/e2e/art-light.spec.ts tests/e2e/daylight.spec.ts tests/e2e/a11y.spec.ts`
+Expected: PASS, apart from the known skips. The text still sits on the old soft plates, so the wall-based contrast tests still apply and only grow stronger: plain text is darker.
+
+- [ ] **Step 7: Checkpoint (no commit)**
+
+List the changed files and stop. The owner commits.
+
+---
+
+### Task 25: The bronze placards
+
+**Files:**
+- Modify: `src/gallery/Scene.tsx` (add `data-placard` to the text block and the credit line)
+- Modify: `src/gallery/Scene.module.css` (the placards replace the plates; `.tomb` gets `z-index: 0`; `--plate-top` becomes `--placard-top`)
+- Test: `tests/e2e/tones.spec.ts`, `tests/e2e/art-light.spec.ts`
+
+**Interfaces:**
+- Consumes: `--placard` (Task 24, written by `useDaylight`); `--bronze-noon-ch` (Task 24); `--cast-x`, `--cast-y` and `--cast-o` (existing daylightVars); `twoFrames` (Task 23).
+- Produces: `[data-placard]` on `.text` and `.tomb`. The placard face is drawn by `[data-placard]::before`, its shadow by `[data-placard]::after`.
+
+- [ ] **Step 1: Write the failing tests**
+
+In `tests/e2e/tones.spec.ts`, replace `currentWall` with:
+```ts
+/** The placards' face right now (useDaylight's --placard). */
+async function currentPlacard(page: Page): Promise<Rgb> {
+  const channels = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--placard').trim());
+  return channels.split(' ').map(Number) as unknown as Rgb;
+}
+
+/** How a placard is drawn: its face colour, mask, bevel and shadow. */
+function placardLook(el: Element) {
+  const face = getComputedStyle(el, '::before');
+  const shadow = getComputedStyle(el, '::after');
+  return {
+    content: face.content,
+    face: face.backgroundColor,
+    mask: face.getPropertyValue('mask-image') || face.getPropertyValue('-webkit-mask-image'),
+    bevel: face.boxShadow,
+    shadow: shadow.content,
+  };
+}
+```
+
+Replace `'room ${room.id} takes the day's tone at its reading position, and has text plates'` with:
+```ts
+  test(`room ${room.id} takes the day's tone at its reading position, and its text sits on bronze placards`, async ({ page }) => {
+    await page.goto('/');
+    await centreOn(page, `#scene-${room.id}`);
+    const scene = page.locator(`#scene-${room.id}`);
+    await expect(scene).toHaveAttribute('data-tone', room.tone);
+    expect(await scene.getAttribute('data-plain')).toBe(room.plain ? '' : null);
+    await expect(scene.locator('h2')).toHaveCSS('color', room.title);
+    const placards = scene.locator('[data-placard]');
+    await expect(placards).toHaveCount(2);
+    const face = `rgb(${(await currentPlacard(page)).join(', ')})`;
+    for (const placard of await placards.all()) {
+      const look = await placard.evaluate(placardLook);
+      expect(look.content).not.toBe('none');
+      expect(look.face).toBe(face);
+      expect(look.mask).toBe('none');
+      expect(look.bevel).not.toBe('none');
+      expect(look.shadow).not.toBe('none');
+    }
+  });
+```
+
+In `describe('contrast')`:
+- In `'every text element in ${room.id} clears AA over the wall with the room centred'`, rename it to `'every text element in ${room.id} clears AA on its placard with the room centred'` and replace `const wall = await currentWall(page);` with `const wall = await currentPlacard(page);`.
+- In `'through the middle browns, text in Rooms I and II never drops below the 3:1 floor'`, rename it to `'through the middle browns, text in Rooms I and II never drops below the 3:1 floor on its placard'`, make the same replacement, and increase the steps from 16 to 32 (the placard's dip is short).
+
+Rename `describe('plates stay out of the way')` to `describe('placards stay out of the way')`. In its two tests, rename "text plate" to "text placard" and select the text block as `scene.querySelector<HTMLElement>('[data-placard]:not(p)')!`, not `h2`'s parent. Then add, in the same describe:
+```ts
+  test('the credit placard sits above the painting\'s cast shadow', async ({ page }) => {
+    await page.goto('/');
+    for (const room of ROOMS) await expect(page.locator(`#scene-${room.id} p[data-placard]`)).toHaveCSS('z-index', '0');
+  });
+```
+
+Add to `tests/e2e/art-light.spec.ts` (and add `twoFrames` to its helper imports):
+```ts
+test('a placard\'s shadow moves with the light', async ({ page }) => {
+  await page.goto('/');
+  const shadowOf = (scene: string) =>
+    page.locator(`#scene-${scene} p[data-placard]`).evaluate((el) => getComputedStyle(el, '::after').transform);
+  await centreOn(page, '#scene-ars-amatoria');
+  await twoFrames(page);
+  const early = await shadowOf('ars-amatoria');
+  await centreOn(page, '#scene-apollo-daphne');
+  await expect.poll(async () => Number(await cssVar(page, '--day'))).toBeCloseTo(0.5, 2);
+  await twoFrames(page);
+  expect(await shadowOf('ars-amatoria')).not.toBe(early);
+});
+
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 800, height: 700 },
+]) {
+  test(`the placards' shadows never fall on a painting at ${size.width}px, by day or at dusk`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    for (const scene of ['ars-amatoria', 'apollo-daphne']) {
+      await centreOn(page, `#scene-${scene}`);
+      await expect.poll(() => cssVar(page, '--lamp')).toBe('0');
+      const img = page.locator(`#scene-${scene} [data-frame] img`);
+      await img.evaluate((el) => (el as HTMLImageElement).decode());
+      const frame = (await page.locator(`#scene-${scene} [data-frame]`).boundingBox())!;
+      const top = Math.max(frame.y + 2, (await page.locator('[data-nav]').boundingBox())!.height + 60);
+      const clip = { x: frame.x + 2, y: top, width: frame.width - 4, height: Math.min(frame.y + frame.height - 2, size.height) - top };
+      await twoFrames(page);
+      const lit = await page.screenshot({ clip });
+      const hide = await page.addStyleTag({ content: '[data-placard]::after { visibility: hidden !important; }' });
+      await twoFrames(page);
+      const bare = await page.screenshot({ clip });
+      await hide.evaluate((el) => (el as Element).remove());
+      if (Buffer.compare(lit, bare) !== 0) {
+        expect(await maxChannelDifference(page, lit, bare), `${scene}: a placard's shadow reaches the canvas`).toBeLessThanOrEqual(RESAMPLING_NOISE);
+      }
+    }
+  });
+}
+```
+
+In the credit-line test `'the credit line keeps AA on the wall and shadow behind it …'`:
+- rename it `'the credit line keeps AA on its placard …'`;
+- replace `worstContrast` so it honours plain text (Room I is plain now);
+- read each room's tone and plain at measuring time.
+
+```ts
+const worstContrast = (tone: 'day' | 'night', plain: boolean, pixels: Rgb[]) => {
+  const { fg, dim } = TONES[tone];
+  return Math.min(...pixels.map((px) => contrastRatio(plain ? fg : alphaOver(fg, dim, px), px)));
+};
+```
+The loop body becomes:
+```ts
+      for (const { scene } of CREDIT_ROOMS) {
+        const pixels = await pixelsBehindCredit(page, scene, !reduced);
+        const { tone, plain } = await page
+          .locator(`#scene-${scene}`)
+          .evaluate((el) => ({ tone: el.getAttribute('data-tone') as 'day' | 'night', plain: el.hasAttribute('data-plain') }));
+        expect(pixels.length).toBeGreaterThan(50);
+        expect(worstContrast(tone, plain, pixels), `${scene} credit contrast`).toBeGreaterThanOrEqual(AA);
+      }
+```
+
+- [ ] **Step 2: Run them to verify they fail**
+
+Run: `npx playwright test tests/e2e/tones.spec.ts tests/e2e/art-light.spec.ts --project=chromium -g "placard"`
+Expected: FAIL. `[data-placard]` is not found yet, and the shadow tests time out on the missing elements.
+
+- [ ] **Step 3: Mark the placards**
+
+In `src/gallery/Scene.tsx`, add `data-placard=""`:
+- to `<p className={styles.tomb}>`, which becomes `<p className={styles.tomb} data-placard="">`;
+- to `<motion.div className={styles.text} style={textStyle}>`, which becomes `<motion.div className={styles.text} style={textStyle} data-placard="">`.
+
+- [ ] **Step 4: Draw them**
+
+In `src/gallery/Scene.module.css`, replace the whole block from the comment `/* Text plates: a patch of the current wall …` through the rule `.tomb::before { z-index: -2; }` with:
+```css
+/* Bronze placards (spec §4.4, Part 4): each text block sits on a real object fixed to the wall.
+   - The face is one flat colour, --placard (written per frame by useDaylight from placardColor), so the text's
+     contrast depends on it alone; tests/unit/daylight.test.ts checks every text role on it at every point of the day.
+   - The 3D is all edge: a lit bevel top and left (the light comes from the upper left), a dark bevel bottom and
+     right, three pixels of thickness, and an engraved double line 6px inside the edge. Nothing fades.
+   - The sides reach at most half the column gap less 0.25rem (0.75rem at least), so a placard never reaches a
+     painting; stacked, the text placard starts half the row gap above its text (--placard-top). */
+.text,
+.tomb {
+  --pad-x: max(0.75rem, min(1.75rem, calc(var(--gap) / 2 - 0.25rem)));
+  --pad-y: var(--placard-top, 1.5rem);
+  --pad-b: 1.5rem;
+}
+
+.text::before,
+.tomb::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b));
+  z-index: -1;
+  border-radius: 2px;
+  background: rgb(var(--placard, var(--bronze-noon-ch)));
+  box-shadow:
+    inset 1px 1px 0 rgb(255 236 196 / 0.38),
+    inset -1px -1px 0 rgb(0 0 0 / 0.5),
+    inset 0 0 0 6px rgb(var(--placard, var(--bronze-noon-ch))),
+    inset 0 0 0 7px rgb(0 0 0 / 0.32),
+    inset 0 0 0 8px rgb(255 236 196 / 0.16),
+    1px 1px 0 rgb(0 0 0 / 0.55),
+    2px 2px 0 rgb(0 0 0 / 0.5),
+    3px 3px 0 rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+
+/* The placard's shadow on the wall: a pre-blurred block that only moves and fades with the day, like the painting's
+   (ArtPlane .cast), at a fifth of its reach (a placard stands close to the wall). Short enough that a text placard's
+   dusk shadow never reaches the canvas beside it (tests/e2e/art-light.spec.ts, at 800px and 1440px). */
+.text::after,
+.tomb::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b));
+  z-index: -2;
+  background: #000;
+  filter: blur(0.4rem);
+  opacity: calc(var(--cast-o, 0.35) * 0.8);
+  transform: translate(calc(var(--cast-x, 1.5rem) * 0.2), calc(var(--cast-y, 1.25rem) * 0.2));
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* The credit placard sits just under the frame. z-index 0 makes the credit line a stacking context above the
+   painting's cast shadow and the lamp pool (z-index -1 in the art column), so its contrast depends only on its face;
+   its own face and shadow (z-index -1 and -2) stay behind its text. */
+.tomb {
+  --placard-top: 0.6rem;
+  z-index: 0;
+}
+```
+
+In the `@media (max-width: 760px)` block, change the rule `.text { --plate-top: calc(var(--gap) / 2); }` to `.text { --placard-top: calc(var(--gap) / 2); }`, and its comment to "Stacked, the text placard must not rise over the credit line above it."
+
+In the `.tomb` rule near the top of the file, the comment says the margin keeps the credit "just clear of the painting's cast shadow … ink text on shadowed wall would miss AA". Replace it with: "Clear of the frame and its cast shadow: the credit placard (below) sits above the shadow either way."
+
+Confirm no `--plate-top` is left: `grep -rn 'plate-top' src` prints nothing.
+
+- [ ] **Step 5: Run the tests**
+
+Run: `npx playwright test tests/e2e/tones.spec.ts tests/e2e/art-light.spec.ts tests/e2e/gallery.spec.ts tests/e2e/a11y.spec.ts`
+Expected: PASS on all three projects, apart from the known skips.
+
+If the shadow test fails at 800px, lower the `0.2` reach factor in `.text::after` / `.tomb::after` to `0.15`. Update the comment and report it; do not change the blur.
+
+If a credit AA test fails, read which room and which pixels:
+- Do not darken or lighten the face (the unit tests own its colour).
+- Check that `.tomb` resolves `z-index: 0`, and that nothing else (the lamp pool, the cast shadow) draws over the credit placard.
+
+- [ ] **Step 6: Run the checks**
+
+Run: `npm run typecheck && npm run lint && npm run test:unit && npm run test:e2e`
+Expected: all PASS, apart from the known skips.
+
+- [ ] **Step 7: Look at them**
+
+Take screenshots at 1440×900 and 390×844, saved as `.superpowers/sdd/2026-12-03-ovidius-exhibition/shots/t25-*.png`:
+- Room I at noon;
+- Room II at dusk;
+- Room III at night;
+- day 0.25, the darkening.
+
+Look at them against the approved mockup, `.superpowers/brainstorm/*/content/placard-3d-v3.html` (option 1) and `placard-noon-v2.html` (option B). Report honestly what does and doesn't read as a 3D object.
+
+- [ ] **Step 8: Checkpoint (no commit)**
+
+List the changed files and stop. The owner commits.
+
+---
+
+### Task 26: The scroll guide replaces the day dial
+
+**Files:**
+- Create: `src/lib/guide.ts` (pure maths)
+- Create: `tests/unit/guide.test.ts`
+- Create: `src/sections/ScrollGuide.tsx`, `src/sections/ScrollGuide.module.css`, `src/sections/useScrollGuide.ts`
+- Create: `tests/e2e/guide.spec.ts`
+- Modify: `src/App.tsx` (render `<ScrollGuide />`)
+- Modify: `src/gallery/useDaylight.ts` (tone the guide too; comments)
+- Modify: `src/lib/daylight.ts` (remove `--dial-*`), `tests/unit/daylight.test.ts`
+- Modify: `src/sections/Nav.tsx`, `src/sections/Nav.module.css` (the dial leaves the nav)
+- Modify: `src/styles/tokens.css` (`--guide-lane`)
+- Modify: `src/gallery/Scene.module.css` (`.stage` right padding), `src/sections/Paper.module.css` (`.paper` right padding)
+- Modify: `tests/e2e/shell.spec.ts` (the nav tests move here), `tests/e2e/a11y.spec.ts` (one comment)
+- Delete: `src/sections/DayDial.tsx`, `src/sections/DayDial.module.css`, `tests/e2e/dial.spec.ts`
+
+**Interfaces:**
+- Consumes:
+  - `hourAt` and `showHour`'s `[data-hour]`, `[data-hour-latin]` and `[data-hour-english]` contract (useDaylight writes the hour into whichever element carries them);
+  - `--sun` and `--moon` (daylightVars);
+  - `[data-tone]` and `[data-plain]` tokens (tokens.css);
+  - `pngPixels` and `twoFrames` (Task 23 helpers);
+  - `scrollToY` and `centreOn` (helpers).
+- Produces, from `src/lib/guide.ts`:
+  - `NEAR_PX = 22`;
+  - `scrollProgress(top: number, maxScroll: number): number`, in 0..1;
+  - `stopFraction(targetTop: number, marginTop: number, maxScroll: number): number`, in 0..1;
+  - `nearStop(progress: number, stop: number, trackPx: number): boolean`.
+- Produces in the DOM:
+  - `[data-guide]` (aria-hidden, `data-tone`, `data-plain`, `data-paper`, `--guide-p`);
+  - `[data-stop="<href>"]` (with `--stop` and `data-near`), each holding one `a[tabindex="-1"]`;
+  - `[data-runner]`, `[data-marker]` and `[data-hour]`.
+- Produces from `tokens.css`: `--guide-lane`, which is `0px`, or `12rem` when the viewport is wider than 1000px.
+
+- [ ] **Step 1: Write the failing unit tests**
+
+Create `tests/unit/guide.test.ts`:
+```ts
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { NEAR_PX, nearStop, scrollProgress, stopFraction } from '../../src/lib/guide.ts';
+
+test('scrollProgress is the share of the page scrolled, clamped to 0..1', () => {
+  assert.equal(scrollProgress(0, 1000), 0);
+  assert.equal(scrollProgress(500, 1000), 0.5);
+  assert.equal(scrollProgress(1000, 1000), 1);
+  assert.equal(scrollProgress(1200, 1000), 1); // iOS rubber-banding past the end
+  assert.equal(scrollProgress(-40, 1000), 0); // and past the top
+  assert.equal(scrollProgress(50, 0), 0); // a page that does not scroll
+});
+
+test('scrollProgress moves at one steady speed: equal scroll steps make equal marker steps', () => {
+  const max = 18_437;
+  const steps = Array.from({ length: 50 }, (_, i) => scrollProgress((i + 1) * 300, max) - scrollProgress(i * 300, max));
+  for (const step of steps) assert.ok(Math.abs(step - 300 / max) < 1e-12, `step ${step}`);
+});
+
+test('stopFraction: where the marker will be once the anchor lands under the nav', () => {
+  assert.equal(stopFraction(5060, 60, 10_000), 0.5);
+  assert.equal(stopFraction(30, 60, 10_000), 0); // an anchor nearer the top than its margin
+  assert.equal(stopFraction(12_000, 60, 10_000), 1); // an anchor the page cannot scroll to the top
+});
+
+test('nearStop: true while the marker is within NEAR_PX of a stop, on either side', () => {
+  assert.equal(NEAR_PX, 22);
+  assert.equal(nearStop(0.25, 0.25, 1000), true);
+  assert.equal(nearStop(0.25 + 0.021, 0.25, 1000), true);
+  assert.equal(nearStop(0.25 - 0.021, 0.25, 1000), true);
+  assert.equal(nearStop(0.25 + 0.023, 0.25, 1000), false);
+  assert.equal(nearStop(0.25 - 0.023, 0.25, 1000), false);
+  assert.equal(nearStop(0.5, 0.25, 0), false); // a track with no height yet
+});
+```
+
+In `tests/unit/daylight.test.ts`:
+- Rename `'daylightVars at noon: noon colonnade only, lamp off, sun at the top of the dial'` to `'daylightVars at noon: noon colonnade only, lamp off, the sun showing'`, and delete its two `--dial-x`/`--dial-y` asserts.
+- Rename `'daylightVars at night: moonlight, lamp on, crescent moon at the horizon'` to `'daylightVars at night: moonlight, lamp on, the moon showing'`, and delete its two `--dial-*` asserts.
+- Add:
+```ts
+test('daylightVars no longer writes the old dial (the scroll guide replaced it)', () => {
+  for (const day of [0, 0.5, 1]) {
+    for (const key of Object.keys(daylightVars(day, false))) assert.ok(!key.startsWith('--dial'), key);
+  }
+});
+```
+
+- [ ] **Step 2: Run them to verify they fail**
+
+Run: `npm run test:unit`
+Expected: FAIL, with the error that `src/lib/guide.ts` cannot be found, and `--dial-x` still written.
+
+- [ ] **Step 3: Implement the maths**
+
+Create `src/lib/guide.ts`:
+```ts
+/**
+ * The scroll guide's maths (spec §7, Part 4). The guide is a scroll position indicator: its marker moves at one
+ * steady speed with the page, cover to colophon, independent of the day (which runs over the rooms only).
+ */
+
+/** A stop's label hides while the marker is closer than this, in px along the track, so the hour beside the marker never overlaps it. */
+export const NEAR_PX = 22;
+
+const unit = (v: number) => Math.min(1, Math.max(0, v));
+
+/** The share of the page scrolled, 0 at the top and 1 at the bottom. */
+export function scrollProgress(top: number, maxScroll: number): number {
+  return maxScroll <= 0 ? 0 : unit(top / maxScroll);
+}
+
+/** Where the marker will be once an anchor at document y `targetTop`, with scroll-margin-top `marginTop`, has landed. */
+export function stopFraction(targetTop: number, marginTop: number, maxScroll: number): number {
+  return scrollProgress(targetTop - marginTop, maxScroll);
+}
+
+/** Whether the marker, at `progress`, is within NEAR_PX of the stop at `stop`, on a track `trackPx` tall. */
+export function nearStop(progress: number, stop: number, trackPx: number): boolean {
+  return Math.abs(progress - stop) * trackPx < NEAR_PX;
+}
+```
+
+In `src/lib/daylight.ts`, in `daylightVars`:
+- delete `const angle = (day * Math.PI) / 2;`;
+- delete the three entries `'--dial-x'`, `'--dial-y'` and `'--dial-p'`;
+- change the comment above `'--day'` to `// A test hook: the e2e specs read it, and no CSS does.`;
+- keep `'--sun'` and `'--moon'`, which the scroll guide's marker reads.
+
+Run: `npm run test:unit`
+Expected: PASS.
+
+- [ ] **Step 4: Write the failing e2e tests**
+
+Create `tests/e2e/guide.spec.ts`:
+```ts
+import { expect, test, type Page } from '@playwright/test';
+import { contrastRatio, type Rgb } from '../../src/lib/colour.ts';
+import { AA } from '../../src/lib/daylight.ts';
+import { centreOn, parseColour, pngPixels, scrollToY, twoFrames } from './helpers.ts';
+
+const STOPS = [
+  { href: '#ars-amatoria', label: 'I' },
+  { href: '#apollo-daphne', label: 'II' },
+  { href: '#pyramus-thisbe', label: 'III' },
+  { href: '#bibliotheca', label: 'Bibliotheca' },
+  { href: '#fontes', label: 'Fontes' },
+] as const;
+
+const maxScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+
+/** Where the marker is drawn, as a share of the guide's height (0 at its top, 1 at its bottom). */
+const drawnProgress = (page: Page) =>
+  page.evaluate(() => {
+    const guide = document.querySelector('[data-guide]')!.getBoundingClientRect();
+    const marker = document.querySelector('[data-guide] [data-marker]')!.getBoundingClientRect();
+    return (marker.top + marker.height / 2 - guide.top) / guide.height;
+  });
+
+/** A stop's tick centre against the marker's centre, in px. */
+const markerToStop = (page: Page, href: string) =>
+  page.evaluate((h) => {
+    const stop = document.querySelector(`[data-guide] [data-stop="${h}"]`)!.getBoundingClientRect();
+    const marker = document.querySelector('[data-guide] [data-marker]')!.getBoundingClientRect();
+    return Math.abs(stop.top + stop.height / 2 - (marker.top + marker.height / 2));
+  }, href);
+
+test('the marker moves at one steady speed with the scroll, from the top of the page to the bottom', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  for (let i = 0; i <= 10; i++) {
+    await scrollToY(page, Math.round(((await maxScroll(page)) * i) / 10));
+    // Within 0.005 of the guide's height: about 3.5px on an 800px screen.
+    await expect.poll(() => drawnProgress(page), `at ${i * 10}% of the page`).toBeCloseTo(i / 10, 2);
+  }
+});
+
+test('the guide is decorative: hidden from assistive tech, with no tab stops', async ({ page }) => {
+  await page.goto('/');
+  const guide = page.locator('[data-guide]');
+  await expect(guide).toHaveAttribute('aria-hidden', 'true');
+  await expect(guide.locator('a')).toHaveCount(STOPS.length);
+  for (const link of await guide.locator('a').all()) await expect(link).toHaveAttribute('tabindex', '-1');
+  await expect(guide.locator('[tabindex]:not([tabindex="-1"]), button, input')).toHaveCount(0);
+});
+
+test('the hour follows the day', async ({ page }) => {
+  await page.goto('/');
+  const latin = page.locator('[data-guide] [data-hour-latin]');
+  await expect(latin).toHaveText('HORA SEXTA');
+  await centreOn(page, '#scene-apollo-daphne');
+  await expect(latin).toHaveText('VESPER');
+  await centreOn(page, '#scene-pyramus-thisbe');
+  await expect(latin).toHaveText('PRIMA VIGILIA');
+  await expect(page.locator('[data-guide] [data-hour-english]')).toHaveText('first watch');
+});
+
+test('the guide takes the rooms\' tone, then ink once the Bibliotheca reaches mid-screen', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the labels are hidden on phones; the tone itself is the same');
+  await page.goto('/');
+  const guide = page.locator('[data-guide]');
+  const label = guide.locator('[data-stop="#fontes"] a');
+  await expect(guide).toHaveAttribute('data-tone', 'day');
+  await expect(guide).toHaveAttribute('data-plain', '');
+  await expect(label).toHaveCSS('color', 'rgb(37, 35, 30)');
+  await centreOn(page, '#scene-pyramus-thisbe');
+  await expect(guide).toHaveAttribute('data-tone', 'night');
+  expect(await guide.getAttribute('data-plain')).toBeNull();
+  expect(await guide.getAttribute('data-paper')).toBeNull();
+  await expect(label).toHaveCSS('color', 'rgb(233, 223, 201)');
+  await page.locator('#bibliotheca').evaluate((el) => {
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2 + 20, behavior: 'instant' });
+  });
+  await expect(guide).toHaveAttribute('data-paper', '');
+  await expect(label).toHaveCSS('color', 'rgb(37, 35, 30)');
+});
+
+test('the guide\'s text keeps AA over the wall and its stripes, with each room centred', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the labels and the hour are hidden on phones');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const scene of ['ars-amatoria', 'apollo-daphne', 'pyramus-thisbe']) {
+    await centreOn(page, `#scene-${scene}`);
+    await twoFrames(page);
+    const texts = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('[data-guide] [data-stop]:not([data-near]) a, [data-guide] [data-hour] > span'))
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { colour: getComputedStyle(el).color, box: { x: r.x, y: r.y, width: r.width, height: r.height } };
+        })
+        .filter((t) => t.box.width > 0 && t.box.y > 0 && t.box.y + t.box.height < window.innerHeight),
+    );
+    expect(texts.length, `${scene}: labels and hour found`).toBeGreaterThanOrEqual(4);
+    const hide = await page.addStyleTag({ content: '[data-guide] a, [data-guide] [data-hour] { visibility: hidden !important; }' });
+    await twoFrames(page);
+    for (const { colour, box } of texts) {
+      const { width, height, data } = await pngPixels(page, await page.screenshot({ clip: box }));
+      const fg = parseColour(colour).rgb;
+      let worst = Infinity;
+      for (let i = 0; i < width * height * 4; i += 4) worst = Math.min(worst, contrastRatio(fg, [data[i], data[i + 1], data[i + 2]] as Rgb));
+      expect(worst, `${scene}: guide text ${colour} at y=${Math.round(box.y)}`).toBeGreaterThanOrEqual(AA);
+    }
+    await hide.evaluate((el) => (el as Element).remove());
+  }
+});
+
+test.describe('stops', () => {
+  test.use({ reducedMotion: 'reduce' }); // instant anchor jumps, so the landing can be read at once
+
+  for (const stop of STOPS) {
+    test(`clicking ${stop.label} lands on its place, with the marker on its tick`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'the guide shows only its line and marker on phones');
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto('/');
+      await page.evaluate(() => document.fonts.ready);
+      await page.locator(`[data-guide] [data-stop="${stop.href}"] a`).click();
+      await expect.poll(() => page.evaluate(() => location.hash)).toBe(stop.href);
+      const missedBy = () =>
+        page.evaluate((href) => {
+          const target = document.querySelector<HTMLElement>(href)!;
+          const max = document.documentElement.scrollHeight - window.innerHeight;
+          const landing = target.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(target).scrollMarginTop);
+          return Math.abs(window.scrollY - Math.min(max, Math.max(0, landing)));
+        }, stop.href);
+      await expect.poll(missedBy).toBeLessThanOrEqual(1);
+      await expect.poll(() => markerToStop(page, stop.href)).toBeLessThanOrEqual(2);
+      await expect(page.locator(`[data-guide] [data-stop="${stop.href}"]`)).toHaveAttribute('data-near', '');
+      // A click does not leave focus inside the aria-hidden guide.
+      expect(await page.evaluate(() => !!document.activeElement?.closest('[data-guide]'))).toBe(false);
+    });
+  }
+
+  test('a label hides while the marker passes it, and shows again once it has gone by', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the guide shows only its line and marker on phones');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const stop = page.locator('[data-guide] [data-stop="#apollo-daphne"]');
+    const { at, track } = await stop.evaluate((el) => ({
+      at: Number(el.style.getPropertyValue('--stop')),
+      track: document.querySelector('[data-guide]')!.getBoundingClientRect().height,
+    }));
+    const max = await maxScroll(page);
+    const markerAt = (px: number) => scrollToY(page, Math.round((at + px / track) * max));
+    await markerAt(10);
+    await expect(stop).toHaveAttribute('data-near', '');
+    await expect(stop.locator('a')).toHaveCSS('opacity', '0');
+    await markerAt(40);
+    await expect.poll(() => stop.getAttribute('data-near')).toBeNull();
+    await expect(stop.locator('a')).toHaveCSS('opacity', '1');
+    await markerAt(-40);
+    await expect.poll(() => stop.getAttribute('data-near')).toBeNull();
+  });
+});
+
+test.describe('room for the guide', () => {
+  test.use({ reducedMotion: 'reduce' }); // the parallax rests, so every box is where the layout puts it
+
+  for (const width of [1001, 1280, 1920]) {
+    test(`at ${width}px the guide's labels and hour stay clear of the content`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'the guide shows only its line and marker on phones');
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await page.evaluate(() => document.fonts.ready);
+      const places = [null, '#scene-ars-amatoria', '#scene-apollo-daphne', '#scene-pyramus-thisbe', '#bibliotheca', '#fontes'];
+      for (const place of places) {
+        if (place?.startsWith('#scene-')) await centreOn(page, place);
+        else if (place) await page.locator(place).evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+        await twoFrames(page);
+        const { guideLeft, contentRight, what } = await page.evaluate(() => {
+          const shown = Array.from(document.querySelectorAll<HTMLElement>('[data-guide] [data-stop]:not([data-near]) a, [data-guide] [data-hour] > span'));
+          const guideLeft = Math.min(...shown.map((el) => el.getBoundingClientRect().left));
+          const inView = (r: DOMRect) => r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
+          let contentRight = -Infinity;
+          let what = '';
+          const reach = (el: Element, right: number) => {
+            if (right > contentRight) {
+              contentRight = right;
+              what = `${el.tagName.toLowerCase()}.${el.className}`;
+            }
+          };
+          const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+          for (const el of document.querySelectorAll('[data-frame]')) {
+            const r = el.getBoundingClientRect();
+            if (inView(r)) reach(el, r.right);
+          }
+          // A placard reaches up to 1.75rem past its text (Scene.module.css --pad-x).
+          for (const el of document.querySelectorAll('[data-placard]')) {
+            const r = el.getBoundingClientRect();
+            if (inView(r)) reach(el, r.right + 1.75 * rem);
+          }
+          for (const el of document.querySelectorAll('#bibliotheca > *, #fontes > *, footer > *')) {
+            const r = el.getBoundingClientRect();
+            if (inView(r)) reach(el, r.right);
+          }
+          // The cover: its title's box ends with one letter-spacing of empty space (its negative right margin
+          // re-centres the letters), so the last letter ends that much earlier.
+          for (const el of document.querySelectorAll('header > div > *')) {
+            const r = el.getBoundingClientRect();
+            const trailing = el.tagName === 'H1' ? parseFloat(getComputedStyle(el).letterSpacing) : 0;
+            if (inView(r)) reach(el, r.right - trailing);
+          }
+          return { guideLeft, contentRight, what };
+        });
+        expect(guideLeft, `${place ?? 'the cover'}: guide text vs ${what}`).toBeGreaterThanOrEqual(contentRight);
+      }
+    });
+  }
+
+  test('at 1000px and below the guide is only its line and marker, and the page keeps its old width', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.goto('/');
+    const guide = page.locator('[data-guide]');
+    await expect(guide.locator('[data-marker]')).toBeVisible();
+    await expect(guide.locator('ol')).toBeHidden();
+    await expect(guide.locator('[data-hour]')).toBeHidden();
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--guide-lane').trim())).toBe('0px');
+    await page.setViewportSize({ width: 1001, height: 800 });
+    await expect(guide.locator('ol')).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const box = (await guide.locator('[data-marker]').boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+});
+```
+
+Append the nav tests to `tests/e2e/shell.spec.ts`, which were in `dial.spec.ts` before. They change in two ways: the hour has left the nav, so the "Room III" case and the dial checks go; and the brand must stay clear of what follows it.
+```ts
+test('the links collapse into the Menu at 1000px and below', async ({ page }) => {
+  await page.setViewportSize({ width: 1001, height: 800 });
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Exhibition' });
+  await expect(nav.getByRole('link', { name: 'Fontes', exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Menu' })).toBeHidden();
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(nav.getByRole('button', { name: 'Menu' })).toBeVisible();
+});
+
+// 1001 is the tightest width above the link-collapse breakpoint.
+for (const width of [361, 390, 768, 1001, 1024, 1280]) {
+  test(`the nav does not overflow at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const nav = page.locator('nav[data-nav]');
+    const { scroll, client } = await nav.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(scroll).toBeLessThanOrEqual(client);
+    // The Menu button, or the row of links, whichever is shown, sits fully inside the viewport, right of the brand.
+    const menu = nav.getByRole('button', { name: 'Menu' });
+    const collapsed = await menu.isVisible();
+    const first = collapsed ? menu : nav.getByRole('link', { name: 'I · Ars' });
+    const last = collapsed ? menu : nav.getByRole('link', { name: 'Fontes', exact: true });
+    const end = (await last.boundingBox())!;
+    expect(end.x + end.width).toBeLessThanOrEqual(width);
+    const brand = (await nav.getByRole('link', { name: 'OVIDIUS' }).boundingBox())!;
+    expect(brand.x + brand.width).toBeLessThanOrEqual((await first.boundingBox())!.x);
+  });
+}
+
+test('the nav no longer holds the day dial', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('nav [data-dial], nav [data-hour]')).toHaveCount(0);
+});
+```
+If `shell.spec.ts` lacks `twoFrames`/helpers imports from Task 23, leave its imports as they are: these tests need none.
+
+Delete `tests/e2e/dial.spec.ts`. In `tests/e2e/a11y.spec.ts`, change "nav overflow (dial.spec)" in the opening comment to "nav overflow (shell.spec), the scroll guide (guide.spec)".
+
+- [ ] **Step 5: Run them to verify they fail**
+
+Run: `npx playwright test tests/e2e/guide.spec.ts tests/e2e/shell.spec.ts --project=chromium`
+Expected: the guide tests FAIL (`[data-guide]` is not found), and so does `'the nav no longer holds the day dial'`. The other nav tests pass.
+
+- [ ] **Step 6: Build the guide**
+
+Create `src/sections/useScrollGuide.ts`:
+```ts
+import { useCallback, useEffect, useRef } from 'react';
+import { useMotionValueEvent, useScroll } from 'motion/react';
+import { nearStop, scrollProgress, stopFraction } from '../lib/guide.ts';
+
+interface Stop {
+  el: HTMLElement;
+  at: number;
+  near: boolean;
+}
+
+/**
+ * Moves the scroll guide (spec §7): once per scroll frame, writes its progress (--guide-p, which feeds transforms only),
+ * hides the label the marker is passing (data-near) and turns the guide to ink over the paper sections (data-paper).
+ * Everything it measures (the page's length, the track, where each stop lands) is read on resize, never per frame.
+ */
+export function useScrollGuide() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollY } = useScroll();
+  const maxScroll = useRef(0);
+  const trackPx = useRef(0);
+  const paperFrom = useRef(Infinity);
+  const stops = useRef<Stop[]>([]);
+  const paperNow = useRef<boolean | null>(null);
+
+  const paint = useCallback((top: number) => {
+    const guide = ref.current;
+    if (!guide) return;
+    const progress = scrollProgress(top, maxScroll.current);
+    guide.style.setProperty('--guide-p', progress.toFixed(5));
+    for (const stop of stops.current) {
+      const near = nearStop(progress, stop.at, trackPx.current);
+      if (near !== stop.near) {
+        stop.near = near;
+        stop.el.toggleAttribute('data-near', near);
+      }
+    }
+    const paper = top > paperFrom.current;
+    if (paper !== paperNow.current) {
+      paperNow.current = paper;
+      guide.toggleAttribute('data-paper', paper);
+    }
+  }, []);
+
+  useEffect(() => {
+    const measure = () => {
+      const guide = ref.current;
+      if (!guide) return;
+      maxScroll.current = document.documentElement.scrollHeight - window.innerHeight;
+      trackPx.current = guide.getBoundingClientRect().height;
+      // Ink on paper once the Bibliotheca's top is above the middle of the screen.
+      const archive = document.getElementById('bibliotheca');
+      paperFrom.current = archive ? archive.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2 : Infinity;
+      stops.current = Array.from(guide.querySelectorAll<HTMLElement>('[data-stop]')).map((el) => {
+        const target = document.querySelector<HTMLElement>(el.dataset.stop!);
+        const at = target
+          ? stopFraction(
+              target.getBoundingClientRect().top + window.scrollY,
+              parseFloat(getComputedStyle(target).scrollMarginTop) || 0,
+              maxScroll.current,
+            )
+          : 0;
+        el.style.setProperty('--stop', at.toFixed(5));
+        return { el, at, near: el.hasAttribute('data-near') };
+      });
+      paperNow.current = null;
+      paint(window.scrollY);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    // The page's scrollable length depends on the viewport height too (the mobile URL bar).
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [paint]);
+
+  useMotionValueEvent(scrollY, 'change', paint);
+  return ref;
+}
+```
+
+Create `src/sections/ScrollGuide.tsx`:
+```tsx
+import type { MouseEvent } from 'react';
+import styles from './ScrollGuide.module.css';
+import { useScrollGuide } from './useScrollGuide.ts';
+
+const STOPS = [
+  { href: '#ars-amatoria', label: 'I' },
+  { href: '#apollo-daphne', label: 'II' },
+  { href: '#pyramus-thisbe', label: 'III' },
+  { href: '#bibliotheca', label: 'Bibliotheca' },
+  { href: '#fontes', label: 'Fontes' },
+] as const;
+
+/** A click jumps without focusing the link, so focus never lands inside the aria-hidden guide. */
+function keepFocus(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+}
+
+/**
+ * The scroll guide (spec §7, Part 4): a line down the right edge, the marker (sun, or moon at night) moving with
+ * the scroll, the Roman hour beside it, and a named stop for each place. Decorative: the nav carries the same links.
+ * useScrollGuide moves it; useDaylight sets its tone and writes the hour.
+ *
+ * The two hour spans hold stable initial text (the noon hour). useDaylight's showHour() writes their textContent
+ * directly, so React must never own or re-render that text: keep these literals static and never feed them props.
+ */
+export function ScrollGuide() {
+  const ref = useScrollGuide();
+  return (
+    <div ref={ref} className={styles.guide} aria-hidden="true" data-guide="" data-decorative="" data-tone="day" data-plain="">
+      <span className={styles.track} />
+      <span className={styles.travelled} />
+      <ol className={styles.stops}>
+        {STOPS.map((stop) => (
+          <li key={stop.href} className={styles.stop} data-stop={stop.href}>
+            <a href={stop.href} tabIndex={-1} onMouseDown={keepFocus}>
+              {stop.label}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div className={styles.runner} data-runner="">
+        <svg className={styles.marker} data-marker="" viewBox="-5 -5 10 10" width="10" height="10">
+          <circle className={styles.sun} r="3.2" />
+          <path className={styles.moon} d="M1.7 -2.9 A3.4 3.4 0 1 0 1.7 2.9 A3.1 3.1 0 0 1 1.7 -2.9 Z" />
+        </svg>
+        <span className={styles.hour} data-hour="">
+          <span lang="la" data-hour-latin="">
+            HORA SEXTA
+          </span>
+          <span className={styles.gloss} data-hour-english="">
+            noon
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}
+```
+
+Create `src/sections/ScrollGuide.module.css`:
+```css
+/* The scroll guide (spec §7, Part 4). One px wide: everything else hangs off it. Per frame only transforms move
+   (--guide-p feeds .travelled and .runner); data-near, data-paper and the tone change only at thresholds.
+   All of its text is the full text colour (--fg): over the wall and its stripes, that keeps AA
+   (tests/e2e/guide.spec.ts). */
+.guide {
+  position: fixed;
+  top: calc(var(--nav-h) + 1.5rem);
+  bottom: 1.5rem;
+  right: 1.75rem;
+  z-index: 15;
+  width: 1px;
+  font: 500 0.68rem/1 var(--font-body);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* Over the Bibliotheca and below: ink on paper. */
+.guide[data-paper] {
+  --fg: var(--ink);
+  --accent: var(--ink-brass);
+}
+
+.track {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.travelled {
+  position: absolute;
+  inset: 0 auto 0 -0.5px;
+  width: 2px;
+  background: var(--accent);
+  transform: scaleY(var(--guide-p, 0));
+  transform-origin: top;
+  will-change: transform;
+}
+
+.stops {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each stop: its label, then a tick across the line. --stop (0..1) is set by useScrollGuide on resize. */
+.stop {
+  position: absolute;
+  top: calc(var(--stop, 0) * 100%);
+  right: -4px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  transform: translateY(-50%);
+}
+
+.stop::after {
+  content: '';
+  width: 9px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.stop a {
+  padding: 0.45rem 0;
+  color: var(--fg);
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: opacity 0.2s var(--ease-out);
+}
+
+/* The marker is passing: the hour sits here now. */
+.stop[data-near] a {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The runner is as tall as the track and moves down by --guide-p of its own height, so its top edge (where the
+   marker and the hour hang) runs from the track's top to its bottom. */
+.runner {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(var(--guide-p, 0) * 100%));
+  will-change: transform;
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  left: 0.5px;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+}
+
+.sun {
+  fill: var(--accent);
+  opacity: var(--sun, 1);
+}
+
+.moon {
+  fill: var(--fg);
+  opacity: var(--moon, 0);
+}
+
+.hour {
+  position: absolute;
+  top: 0;
+  right: 1.1rem;
+  color: var(--fg);
+  text-align: right;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.gloss {
+  display: block;
+  margin-top: 0.3rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+/* useDaylight alternates data-changed between a and b on each new hour: swapping the animation name restarts
+   the fade without reading layout. The two keyframes are identical. */
+.hour[data-changed='a'] {
+  animation: hour-in-a 0.4s var(--ease-out);
+}
+
+.hour[data-changed='b'] {
+  animation: hour-in-b 0.4s var(--ease-out);
+}
+
+@keyframes hour-in-a {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hour-in-b {
+  from {
+    opacity: 0;
+  }
+}
+
+/* At 1000px and below (where the nav collapses too): the line and the marker only. */
+@media (max-width: 1000px) {
+  .guide {
+    right: 0.5rem;
+  }
+
+  .stops,
+  .hour {
+    display: none;
+  }
+}
+```
+
+- [ ] **Step 7: Wire it in and retire the dial**
+
+In `src/App.tsx`:
+- import `{ ScrollGuide } from './sections/ScrollGuide.tsx'` (in the sections import group, alphabetically after `Nav`);
+- render `<ScrollGuide />` directly after `<Nav />`.
+
+In `src/sections/Nav.tsx`:
+- remove the `DayDial` import and `<DayDial />`.
+
+In `src/sections/Nav.module.css`:
+- add `margin-right: auto;` to `.brand`, so the links keep to the right;
+- change the comment above `@media (max-width: 1180px)` to `/* Just above the collapse point the full link row is tight, so its gaps close up. */`.
+
+Delete `src/sections/DayDial.tsx` and `src/sections/DayDial.module.css`.
+
+In `src/gallery/useDaylight.ts`:
+- Add `const toned = useRef<HTMLElement[]>([]);` beside `rooms`.
+- In `paint`, loop over `toned.current` instead of `rooms.current` when setting `data-tone` and `data-plain`.
+- In `measure`, after the rooms are found, add:
+  `toned.current = [...rooms.current, ...document.querySelectorAll<HTMLElement>('[data-guide]')];`
+  Keep `rooms.current` for `measureSpan`: the guide is not a room.
+- Change `showHour`'s comment to: "Writes the hour beside the scroll guide's marker, only when it changes, and replays its fade-in (no reflow: see ScrollGuide.module.css)."
+- In the hook's comment, change "the rooms' text tone, the nav's backdrop and tone, and the dial's hour" to "the text tone of the rooms and the scroll guide, the nav's backdrop and tone, and the guide's hour".
+
+In `src/styles/tokens.css`, add to `:root`, after `--gutter`:
+```css
+  /* The scroll guide's lane (spec §7): above 1000px the stages and paper sections keep this much clear on the right. */
+  --guide-lane: 0px;
+```
+and after the `:root` block:
+```css
+@media (width > 1000px) {
+  :root {
+    --guide-lane: 12rem;
+  }
+}
+```
+Then update the `[data-plain]` comment's last sentence to: "useDaylight sets data-plain on each scene and on the scroll guide."
+
+In `src/gallery/Scene.module.css`, in `.stage`, replace `padding: 0 var(--gutter);` with:
+```css
+  /* The right side keeps the scroll guide's lane clear (spec §7), less the margin a wide screen leaves beside the stage. */
+  padding: 0 max(var(--gutter), calc(var(--guide-lane) - max(0px, (100vw - 1440px) / 2))) 0 var(--gutter);
+```
+
+In `src/sections/Paper.module.css`, in `.paper`, replace `padding: 12svh clamp(1rem, 8vw, 8rem) 8svh;` with:
+```css
+  /* The right side keeps the scroll guide's lane clear (spec §7). */
+  padding: 12svh max(clamp(1rem, 8vw, 8rem), var(--guide-lane)) 8svh clamp(1rem, 8vw, 8rem);
+```
+
+The hero keeps its padding: centring alone keeps it clear (see the ruling). Confirm that nothing refers to the dial any more:
+```bash
+grep -rn "DayDial\|data-dial\|--dial-" src tests
+```
+Expected: no output.
+
+- [ ] **Step 8: Run the tests**
+
+Run: `npm run typecheck && npm run lint && npm run test:unit && npx playwright test tests/e2e/guide.spec.ts tests/e2e/shell.spec.ts tests/e2e/daylight.spec.ts tests/e2e/a11y.spec.ts`
+Expected: PASS on all three projects, apart from the skips the tests declare.
+
+If a test fails:
+- **Clearance test at 1001px names the cover's `h1`:** report the numbers. Do not change the hero; the owner decides between a smaller title and an off-centre cover.
+- **Clearance test names a placard or a frame:** check that `.stage`'s padding resolves to at least 192px at that width (`getComputedStyle(stage).paddingRight`) before changing anything. If it does, report the numbers. The lane width is the owner's ruling, so do not widen it on your own.
+- **Contrast test:** it names the room and the colour. Do not add a backing behind the guide (that is a design change); report it.
+
+- [ ] **Step 9: Run everything**
+
+Run: `npm run test:unit && npm run test:e2e`
+Expected: all PASS, apart from the known skips. The stages are 128px narrower at 1280px now, so the paintings are smaller. Tests that measure the painting's size against the screen (gallery.spec's anchor landing, art-light's lamp) must still pass. If one fails, report which. Do not loosen it.
+
+- [ ] **Step 10: Look at it**
+
+Take screenshots at 1440×900, 1280×800, 1001×800 and 390×844, saved as `.superpowers/sdd/2026-12-03-ovidius-exhibition/shots/t26-*.png`:
+- the cover;
+- each room centred;
+- the Bibliotheca's top at mid-screen;
+- Fontes.
+
+Compare them with the approved mockup (`.superpowers/brainstorm/*/content/side-dial.html`, option C). Check that:
+- the labels and the hour never touch the content;
+- the marker's hour never overlaps a label;
+- the guide reads as ink over the paper.
+
+- [ ] **Step 11: Checkpoint (no commit)**
+
+List the changed, created and deleted files and stop. The owner commits.
+
+---
+
+### Task 27: Verification
+
+**Files:** none changed, unless a check fails, in which case fix it in the task that owns the file.
+
+- [ ] **Step 1: Clean install and all checks**
+
+Run: `rm -rf node_modules dist && npm ci && npm run typecheck && npm run lint && npm run test:unit && npm run build && npm run test:e2e`
+Expected: all PASS, apart from the known skips.
+
+Then run: `npm run check:release`
+Expected: the same 19 items as at the end of Part 3. Part 4 adds no placeholder and removes none.
+
+Then check the bundle: `du -k dist/assets/*.js | sort -n | tail -3`. Expected: the main bundle is still under 250 KiB.
+
+- [ ] **Step 2: Performance**
+
+Run the Part 3 performance script (Task 22, Step 2) three times and take the median. Compare against Part 3's numbers: p50 16.7 ms, p95 33.3 ms, 1 frame over 33 ms. Expected: no worse. Part 4 adds per frame:
+- one colour (`--placard`), which repaints the placards' faces;
+- one transform pair on the guide.
+
+It removes the dial's `stroke-dasharray`. If p95 is worse by more than one frame (16.7 ms), report it with the numbers. Do not change the design to win it back.
+
+- [ ] **Step 3: Final screenshots**
+
+Take screenshots with `.superpowers/sdd/2026-12-03-ovidius-exhibition/snap`, saved to `.superpowers/sdd/2026-12-03-ovidius-exhibition/shots/t27-*.png`:
+- days 0, 0.15, 0.25, 0.35, 0.5, 0.75 and 1, at 1440×900 and 390×844;
+- the cover's bottom edge at mid-screen (the seam);
+- the Bibliotheca under the nav (the nav's edge);
+- the guide at 1280×800 with the marker on a stop.
+
+Read every screenshot yourself before reporting.
+
+- [ ] **Step 4: Final checkpoint (no commit)**
+
+Report to the owner:
+- the test results and the bundle size;
+- the performance numbers against Part 3;
+- the screenshot paths;
+- the owner-taste items:
+  - the placard's 3D (bevel, thickness, engraved line, shadow) against the approved mockup;
+  - the sunlit bronze by day;
+  - the 12rem lane, which makes the paintings smaller at 1001–1440px;
+  - the guide's labels in full ink;
+  - the noon roof shade, which is gone;
+- the manual checks: a real iPhone in Safari (the guide's line beside the collapsing URL bar), VoiceOver (the guide is silent; the nav carries the links), and macOS Reduce Motion (the marker still follows the scroll).
 
 The owner commits.
