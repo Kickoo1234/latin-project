@@ -39,25 +39,63 @@ The per-item points for previous projects are an even split of 5 and are not giv
 - **Section names:** Latin with English subtitles: *Bibliotheca · The archive*, *Fontes · Works cited*.
 
 ## 4. Visual system: Direction A, *Ab Meridie ad Noctem*
-The scroll is one day. The wall colour drifts continuously from noon through dusk to night, then a paper library rises over the night.
+The scroll is one day, from noon to night, and the site shows it literally: sunlight from a portico falls across the gallery walls and changes with the hour. The paper library then rises over the night. (Decided with the owner on 2026-12-03, replacing the earlier dark-walls-throughout palette.)
 
-### 4.1 Tokens
+### 4.1 The day
+- **One number, the day:** 0 = noon, 0.5 = dusk, 1 = night. The hero and Room I are noon (0), Room II is dusk (0.5), and Room III is night (1).
+- **The day at the viewport:** the day at the viewport's middle is eased (smoothstep) between the centres of those regions. It drives the light, the lamp, the shadows, the nav dial and the hour.
+- **Hours** (shown in the nav; matched to the scene kickers):
+
+  | Day | Latin | English |
+  |---|---|---|
+  | 0–0.2 | HORA SEXTA | noon |
+  | 0.2–0.4 | HORA NONA | mid-afternoon |
+  | 0.4–0.75 | VESPER | evening |
+  | 0.75–1 | PRIMA VIGILIA | first watch |
+
+### 4.2 Walls and tones
+- **Walls:** noon `#c8ba9e` (pale sunlit stone), dusk `#462616` (burnt amber), night `#0f0a0e` (near-black).
+- **Each room paints its own wall** in static CSS. A room's colour fades in (smoothstep) across a band 6–16svh below its top edge: the zone where it rises over the room before. Each room's text therefore always sits on its room's flat wall, never on a mid-tone.
+- **Text tones:**
+  - The hero and Room I use the **day tone**: ink `#25231e`, dim text as ink at 78%, accent `#544020`.
+  - Rooms II and III use the **night tone**: marble `#e9dfc9`, dim text as marble at 68%, accent brass `#b69a64`.
+  - Components colour text through the tone roles (`--fg`, `--fg-dim`, `--accent`).
+- **Nav:** its backdrop is the wall under it, darkened toward night only as far as its links need for AA. Its text flips between the day and night tones.
+
+### 4.3 Light
+- **Colonnade:** soft stripes of sunlight and column shadow from a Roman portico (*Ars* 1.67, Pompey's portico), on every room's wall.
+  - **Noon:** short, near-upright white stripes on the lower wall (the roof shades the top).
+  - **Dusk:** the stripes climb, lean steeply, widen and turn gold.
+  - **Night:** faint, cool silver-blue moonlight.
+  - **Rendering:** three fixed layers (noon, dusk, night) that only crossfade and move, with soft edges baked into gradients.
+  - **Not drawn:** a sun or moon on the walls, and plaster relief (both rejected after mockups).
+- **Moulding:** each painting sits in a slim dark moulding (8px). The stripes cross the moulding but never the canvas.
+- **Cast shadow:** follows the light. It is short and dropping at noon, long and sideways at dusk, and short and straight down (from the lamp) at night.
+- **Picture lamp:** a brass picture light above each frame. It is visible but off by day, and at nightfall it pools warm light on the wall and moulding.
+- **Paintings are never tinted.** No daylight effect draws over a canvas. The existing enter/exit dimming (§5) stays.
+
+### 4.4 Readability
+- **Text plates:** every text block (scene text and the tombstone) has a plate: a soft-edged patch of its own room's wall behind it.
+  - A plate is invisible on its own, because the wall is flat within a room.
+  - It hides the stripes, the lamp pool and the cast shadow from behind words.
+  - Its sides fade within half the column gap, so it never reaches a painting.
+- **Contrast:** all text must meet WCAG AA against its actual background. A unit test checks every text role on its room's wall and the nav at every point of the day. The palette constants and the CSS tokens are checked to match.
+
+### 4.5 Tokens
 | Token | Value | Use |
 |---|---|---|
-| `--wall-hero` | `#2f281e` | Hero wall |
-| `--wall-ars` | `#3a3024` | Scene I (noon) |
-| `--wall-daphne` | `#1b261e` | Scene II (dusk, laurel) |
-| `--wall-thisbe` | `#140d12` | Scene III (night, mulberry) |
-| `--marble` | `#e9dfc9` | Text on walls |
-| `--marble-dim` | `rgb(233 223 201 / .68)` | Secondary text on walls |
-| `--brass` | `#b69a64` | Numerals, rules, hotspot rings, kickers on walls |
+| `--wall-noon` | `#c8ba9e` | Wall: hero, Room I, page top |
+| `--wall-night` | `#0f0a0e` | Wall: below Room III |
+| `--marble` | `#e9dfc9` | Night-tone text |
+| `--marble-dim` | `rgb(233 223 201 / .68)` | Night-tone secondary text |
+| `--brass` | `#b69a64` | Night-tone accent; hotspot rings |
+| `--ink-brass-day` | `#544020` | Day-tone accent |
 | `--paper` | `#f0e9d9` | Reader, Bibliotheca, Fontes |
-| `--ink` | `#25231e` | Text on paper |
+| `--ink` | `#25231e` | Day-tone text; text on paper |
 | `--ink-brass` | `#7a6236` | Kickers and numerals on paper |
+| `--moulding` | `8px` | Moulding width |
 
-**Contrast:** all text must meet WCAG AA against its actual background. Brass is used on walls only; on paper, use `--ink-brass`.
-
-### 4.2 Typography
+### 4.6 Typography
 - **Display:** Cormorant Garamond (400, 500, italic 400).
 - **Body:** EB Garamond (400, 500, italic 400).
 - **Hosting:** self-hosted via `@fontsource/*` packages, which include Latin Extended so macrons render (ā ē ī ō ū). No other families.
@@ -67,7 +105,7 @@ The scroll is one day. The wall colour drifts continuously from noon through dus
   - Taglines: Cormorant italic.
   - Body text: 1.125rem/1.55 on walls, 1.18rem/1.65 in the reader.
 
-### 4.3 Composition
+### 4.7 Composition
 - **Page order:** Nav (fixed) → Hero → Scene I → Scene II → Scene III → Bibliotheca (paper, rises over the night) → Fontes → Colophon.
 - **Scene layout:** a two-column stage, art and text. Scene II is flipped (text on the left).
 - **Frame size:** each painting sits in a frame whose aspect ratio equals the image's. Frame width = `min(column width, maxHeight × aspect)`, where maxHeight is `74svh` for landscape and `86svh` for portrait.
@@ -88,10 +126,10 @@ The scroll is one day. The wall colour drifts continuously from noon through dus
   settled = enter > 0.97 && dim < 0.3
   ```
 - **Staggered text:** each text child *i* gets `k = clamp(textT·2.6 − i·0.32)`, giving opacity `k` and `translateY((1 − k)·22px)`. This is done in CSS from a single `--t` variable.
-- **Ambient wall:** stops are taken from every element with `data-wall` (the hero and three scenes), positioned at each element's vertical centre. `--wall` = smoothstep interpolation between the stops that bracket the viewport's middle. It is applied to `html`/`body` background on scroll via a Motion value event, not React state.
+- **Daylight:** the hero and the scenes carry `data-day`. On every scroll frame, one hook computes the day at the viewport's middle (§4.1). It writes the colonnade, cast-shadow, lamp and dial values as CSS custom properties on `<html>`, plus the nav backdrop and tone, through a Motion value event rather than React state. The walls themselves are static (§4.2).
 - **Hero:** `p = clamp(scrollY / innerHeight)`. Content lifts `−18vh·p` and fades with `opacity = clamp(1 − 1.3p)`. On load, a CSS entrance fades the hero up with a stagger.
-- **Reduced motion** (`prefers-reduced-motion: reduce`): all scene values are held at rest (scale 1, light 1, textT 1, offsets 0, settled true), the hero is static, and the entrance animation and pulse are off. The wall colour still follows scroll: it is colour, not movement. Content and layout are identical.
-- **Performance:** only `transform`, `opacity` and one background colour change per frame. No per-frame React renders. `settled` flips are the only state updates.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): all scene values are held at rest (scale 1, light 1, textT 1, offsets 0, settled true), the colonnade stripes and cast shadows hold one fixed geometry, the hero is static, and the entrance animation and pulse are off. The light's colour and strength, the lamp, the nav tone, the dial and the hour still follow scroll: they are colour and state, not movement. Content and layout are identical.
+- **Performance:** only `transform`, `opacity` and one background colour (the nav backdrop) change per frame. No filter or gradient is repainted per frame: the stripes crossfade fixed layers, and the cast shadow is a pre-blurred block that only moves. No per-frame React renders. `settled` flips are the only state updates.
 
 ### 5.1 Scene data (provisional; mappings are final only when the essays exist)
 | | Scene I | Scene II | Scene III |
@@ -166,7 +204,10 @@ The scroll is one day. The wall colour drifts continuously from noon through dus
 - **Bibliotheca:** a paper panel with a dark shadow rising over the night (`margin-top: 6svh`, top shadow). Three groups (New academic work · Previous projects · Creative additions, with `id="creative"`). Each row is a button that opens the work, showing a numeral (scene numeral; ✦ for creative), the title, the text and the kind. Works with parts get sub-buttons ("Article", "Audio guide", "Investigation board") that open with `part`.
 - **Fontes:** sources grouped (Primary texts · Artworks & images · Research · Media). MLA text marks titles with `*asterisks*`, rendered as italics by a tiny formatter; nothing else is parsed, so underscores in URLs stay intact. URLs stay plain text, as in MLA.
 - **Colophon:** "Advanced Latin Literature · December 2026", font credits, image credit lines, and a back-to-top link. No student name or other personal details until the owner approves them.
-- **Nav:** fixed, with a gradient from the wall colour.
+- **Nav:** fixed, with a gradient from its backdrop colour (§4.2).
+  - **Day dial** next to OVIDIUS: a small half-circle (about 40×22px). A dot travels from the top (noon) to the horizon (night), and the travelled arc is drawn in the accent colour, so the dial doubles as a progress bar. The dot is a sun that turns into a crescent moon at night.
+  - **Hour** beside the dial: the Roman hour (§4.1). On desktop an English gloss follows it ("HORA SEXTA · noon"); the gloss hides below 760px and the hour hides below 360px. It crossfades when it changes.
+  - The dial and the hour are decorative (`aria-hidden`), take no focus, and are never announced.
   - Links: OVIDIUS (→ `#top`) · I Ars · II Daphne · III Thisbe · Bibliotheca · Creative · Fontes.
   - Below 760px: OVIDIUS plus a "Menu" button that opens a native `popover` with the same links.
   - Each scene anchor sits 10svh inside its section, so anchor jumps land with the painting framed.
@@ -182,13 +223,14 @@ The scroll is one day. The wall colour drifts continuously from noon through dus
 | Unit | Responsibility | Depends on |
 |---|---|---|
 | `src/lib/motion-math.ts` | `clamp`, `smoothstep`, `lerp`, `sceneFrame(v, zoom)`, `heroFrame(p)`, `REST_FRAME` (pure) | n/a |
-| `src/lib/wall.ts` | `hexToRgb`, `mixColor`, `wallAt(y, stops)` (pure) | motion-math |
+| `src/lib/colour.ts` | `hexToRgb`, `mixRgb`, `rgbChannels`, `relativeLuminance`, `contrastRatio`, `alphaOver` (pure) | motion-math |
+| `src/lib/daylight.ts` | Palette and tones, `wallColor`, `wallBand`, `dayAt`, `wallAt`, `hourAt`, `navTone`, `daylightVars` (pure) | colour, motion-math |
 | `src/lib/work-url.ts` | `readWorkLocation`, `hrefWithWork`, `hrefWithoutWork` (pure) | n/a |
 | `src/content/types.ts`, `sources.ts`, `allocation.ts`, `works.ts`, `scenes.ts` | Typed registry (pure data and lookups) | lib types |
 | `src/content/bodies.ts` | Vite glob of Markdown bodies | Vite |
-| `src/gallery/*` | `Scene`, `ArtPlane`, `Legend`, `useSceneMotion`, `useAmbientWall` | motion, content |
+| `src/gallery/*` | `Scene`, `ArtPlane` (with moulding, cast shadow, lamp), `Legend`, `Colonnade`, `useSceneMotion`, `useDaylight` | motion, content, daylight |
 | `src/reader/*` | `ReaderDialog`, `WorkBody`, `useWorkParam` | react-markdown, content, work-url |
-| `src/sections/*` | `Nav`, `Hero`, `Bibliotheca`, `Fontes`, `Colophon` | content |
+| `src/sections/*` | `Nav`, `DayDial`, `Hero`, `Bibliotheca`, `Fontes`, `Colophon` | content |
 | `src/App.tsx` | Composes the page, owns the reader state and the focus-return trigger | everything above |
 | `scripts/check-release.ts` | Fails while any work is a placeholder, any body contains `[PLACEHOLDER]`, or any source is `needs-*` | content |
 
@@ -201,7 +243,8 @@ The scroll is one day. The wall colour drifts continuously from noon through dus
 
 ## 9. Testing
 - **Unit** (`npm run test:unit`, `node --test`):
-  - motion-math, wall and work-url functions.
+  - motion-math, colour, daylight and work-url functions.
+  - **Contrast:** every tone's text roles meet AA on their room wall, the nav meets AA at every point of the day, and the CSS tokens match the daylight constants.
   - **Content integrity:**
     - all 8 work ids are present;
     - every hotspot references an existing work, and coordinates are in [0, 1];
@@ -213,7 +256,15 @@ The scroll is one day. The wall colour drifts continuously from noon through dus
   - Deep link opens the reader; Esc closes it and strips the URL; Back closes it; an unknown id is ignored; `part` scrolls to the block.
   - Each hotspot (once settled) and each legend button opens the right work; focus returns after close.
   - Bibliotheca lists all 8 works plus the "Audio guide" and "Investigation board" rows; the audio has controls and is paused.
-  - Reduced motion: all hotspots are visible and usable without scroll animation.
+  - Reduced motion: all hotspots are visible and usable without scroll animation, and the stripes hold still while their colour changes.
+  - Daylight:
+    - each room paints its wall and tone, and every text block has a plate;
+    - the day reads 0 at the top, 0.5 in Room II and 1 in Room III;
+    - the nav tone flips;
+    - each painting sits in an 8px moulding, and nothing tints a canvas;
+    - the lamp is off by day and on at night;
+    - the hour reads HORA SEXTA → VESPER → PRIMA VIGILIA;
+    - axe finds no contrast violations with each room centred.
   - axe finds no serious or critical violations on the page or in the open reader.
 - **Release gate** (`npm run check:release`): expected to fail until all student content and source details are supplied.
 - **Manual checklist:** a real phone, 320px width, 200% zoom, a keyboard-only pass, hotspot alignment on resize, and a renamed image to check the fallback.
