@@ -1,0 +1,65 @@
+import { useRef } from 'react';
+import { motion, type MotionStyle } from 'motion/react';
+import type { Scene as SceneData } from '../content/types.ts';
+import { ArtPlane } from './ArtPlane.tsx';
+import { Legend } from './Legend.tsx';
+import type { OpenWork } from './open-work.ts';
+import styles from './Scene.module.css';
+import { useSceneMotion } from './useSceneMotion.ts';
+
+export function Scene({ scene, layer, onOpen }: { scene: SceneData; layer: number; onOpen: OpenWork }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const m = useSceneMotion(frameRef, scene.zoom);
+  const { painting } = scene;
+  const portrait = painting.height > painting.width;
+  const artStyle = {
+    y: m.drift,
+    '--arn': painting.width / painting.height,
+    '--maxh': portrait ? '86svh' : '74svh',
+  } as MotionStyle;
+  const textStyle = { y: m.near, '--t': m.textT } as MotionStyle;
+
+  return (
+    <section
+      id={`scene-${scene.id}`}
+      className={styles.scene}
+      style={{ zIndex: layer }}
+      aria-labelledby={`${scene.id}-title`}
+      data-scene=""
+      data-wall={scene.wall}
+      data-settled={m.settled ? '' : undefined}
+      data-flip={scene.flip ? '' : undefined}
+      data-portrait={portrait ? '' : undefined}
+    >
+      <span id={scene.id} className={styles.anchor} aria-hidden="true" />
+      <div className={styles.stage}>
+        <motion.div className={styles.far} style={{ y: m.far }} aria-hidden="true" data-decorative="">
+          {scene.farWord}
+        </motion.div>
+        <motion.div className={styles.artcol} style={artStyle}>
+          <ArtPlane scene={scene} frameRef={frameRef} scale={m.scale} shade={m.shade} glow={m.glow} onOpen={onOpen} />
+          <p className={styles.tomb}>
+            <b>{painting.artist}</b>, <i>{painting.title}</i>, {painting.date}. {painting.collection}.{' '}
+            <a href={`#source-${painting.sourceId}`}>Credit</a>
+          </p>
+        </motion.div>
+        <motion.div className={styles.text} style={textStyle}>
+          <p className={styles.kicker}>
+            {scene.numeral} · <span lang="la">{scene.kicker}</span>
+          </p>
+          <h2 id={`${scene.id}-title`} className={styles.title}>
+            {scene.title}
+          </h2>
+          <p className={styles.tagline}>{scene.tagline}</p>
+          <p className={styles.lede}>{scene.intro}</p>
+          {scene.epigraph !== null && (
+            <p className={styles.epigraph} lang="la">
+              {scene.epigraph}
+            </p>
+          )}
+          <Legend scene={scene} onOpen={onOpen} />
+        </motion.div>
+      </div>
+    </section>
+  );
+}

@@ -621,6 +621,7 @@ curl -sSL -A "ovidius-build/0.1" -o public/art/thisbe.jpg "https://upload.wikime
 sips -s formatOptions 80 public/art/thisbe.jpg --out public/art/thisbe.jpg
 ```
 Expected: three JPEG files, with no HTML error pages (check with `file public/art/*.jpg`).
+If a URL returns an error page, download the same file through `https://commons.wikimedia.org/wiki/Special:FilePath/<File name>` (it redirects to the original), using the file names from the Commons URLs in Task 6's `sources.ts`. If an original's long side exceeds 3000px, downscale it with `sips -Z 3000`.
 
 - [ ] **Step 2: The Princeton mosaic (public domain, courtesy Princeton University Art Museum) and its figured-panel detail**
 
@@ -652,6 +653,8 @@ Expected:
 | `pleading.jpg` | 1000 × 618 |
 | `thisbe.jpg` | 1692 × 3000 |
 | `investigation-board.jpg` | 2000 × 1125 |
+
+The three paintings may differ from these sizes: the originals' resolution is not fixed. **Record the measured sizes in your report.** Task 6 copies them into `scenes.ts`, so the aspect ratios match the files exactly. The mosaic and board sizes must match exactly.
 
 Open `public/art/mosaic-panel.jpg` and confirm it shows the square figured panel (Daphne and Apollo) with a thin strip of border.
 
@@ -1206,6 +1209,8 @@ export function bodyText(name: string): string {
 }
 ```
 
+**Painting sizes:** the `width` and `height` of each painting in `scenes.ts` must equal the pixel sizes measured in Task 5, Step 4. The values above are the expected ones; if Task 5 measured different sizes, use the measured ones.
+
 - [ ] **Step 5: Markdown bodies**
 
 Create these 13 files in `src/content/works/`. The student texts are **verbatim** from the PDFs in `src/content/assets/**`; keep their wording, spelling and punctuation. After creating them, open each source PDF beside its Markdown file and confirm the paragraph breaks match (Step 6).
@@ -1503,7 +1508,7 @@ import { expect, test } from '@playwright/test';
 test('the first viewport names the exhibition and offers two ways in', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'OVIDIUS' })).toBeVisible();
-  await expect(page.getByText('Amor et Metamorphosis')).toBeVisible();
+  await expect(page.getByText('Amor et Metamorphosis', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Enter the exhibition' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Go to the archive' })).toBeVisible();
 });
@@ -1630,6 +1635,8 @@ h3[id] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
   }
 }
 ```
@@ -1691,7 +1698,7 @@ export function Nav() {
       <button type="button" className={styles.menuButton} popoverTarget="nav-menu">
         Menu
       </button>
-      <ul id="nav-menu" popover="auto" className={styles.menu}>
+      <ul id="nav-menu" popover="auto" className={styles.menu} aria-label="Exhibition sections">
         {LINKS.map((link) => (
           <li key={link.href}>
             <a href={link.href} onClick={closeMenu}>
@@ -1861,7 +1868,7 @@ export function Hero() {
 
 .title {
   margin: 0 -0.34em 0 0;
-  font: 400 clamp(3.2rem, 11vw, 9rem)/1 var(--font-display);
+  font: 400 clamp(2.2rem, 11vw, 9rem)/1 var(--font-display);
   letter-spacing: 0.34em;
 }
 
@@ -3064,6 +3071,8 @@ export function Scene({ scene, layer, onOpen }: { scene: SceneData; layer: numbe
   position: relative;
   padding: 14svh 0;
   overflow-x: clip;
+  /* Sections overlap by 16svh; let clicks in the overlap fall through to the scene below. */
+  pointer-events: none;
 }
 
 .scene + .scene {
@@ -3112,6 +3121,7 @@ export function Scene({ scene, layer, onOpen }: { scene: SceneData; layer: numbe
 .text {
   position: relative;
   z-index: 1;
+  pointer-events: auto;
 }
 
 .artcol {
@@ -3498,7 +3508,7 @@ test('the audio-guide row opens the reader at the recording', async ({ page }) =
   await page.goto('/#bibliotheca');
   await page.locator('#bibliotheca').getByRole('list', { name: 'Parts of Art Critique & Audio Guide' }).getByRole('button', { name: 'Audio guide' }).click();
   await expect(page.getByRole('dialog', { name: 'Art Critique & Audio Guide' })).toBeVisible();
-  await expect(page).toHaveURL(/\?work=art-critique&part=audio$/);
+  await expect(page).toHaveURL(/\?work=art-critique&part=audio(#.*)?$/);
   await expect(page.locator('#part-audio')).toBeInViewport();
 });
 
@@ -3918,6 +3928,8 @@ function seriousViolations(results: Awaited<ReturnType<AxeBuilder['analyze']>>):
 }
 
 test('no serious or critical axe violations on the page', async ({ page }) => {
+  // Contrast is judged on the composed state, not mid-fade: reduced motion shows every element at rest.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const results = await new AxeBuilder({ page }).exclude('[data-decorative]').analyze();
   expect(seriousViolations(results)).toEqual([]);

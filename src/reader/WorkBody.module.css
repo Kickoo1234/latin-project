@@ -1,0 +1,96 @@
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.6rem;
+}
+
+/* Keep a linked part clear of the sticky reader header. */
+.body > [id] {
+  scroll-margin-top: 6rem;
+}
+
+.prose,
+.verse {
+  overflow-wrap: anywhere;
+}
+
+.prose > :first-child,
+.verse > :first-child {
+  margin-top: 0;
+}
+
+.prose h2,
+.verse h2 {
+  margin: 2rem 0 0.6rem;
+  font: 400 1.7rem/1.15 var(--font-display);
+}
+
+.prose h3 {
+  margin: 1.6rem 0 0.4rem;
+  font: 500 1rem/1.3 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-brass);
+}
+
+.prose p,
+.verse p {
+  margin: 0 0 1em;
+}
+
+.prose ul {
+  padding-left: 1.2rem;
+}
+
+.prose hr {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid rgb(37 35 30 / 0.2);
+}
+
+.verse p {
+  white-space: pre-line;
+}
+
+.figure {
+  margin: 0 -1.6rem;
+}
+
+.figure img {
+  width: 100%;
+  height: auto;
+  background: rgb(37 35 30 / 0.08);
+}
+
+.figure figcaption {
+  padding: 0.6rem 1.6rem 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-dim);
+}
+
+.audio {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgb(37 35 30 / 0.2);
+}
+
+.audioTitle {
+  margin: 0;
+  font: italic 400 1.4rem/1.2 var(--font-display);
+}
+
+.audioTitle span {
+  font: 400 0.9rem var(--font-body);
+  color: var(--ink-dim);
+}
+
+.audio audio {
+  width: 100%;
+}
+
+.download {
+  font-size: 0.95rem;
+  color: var(--ink-brass);
+}

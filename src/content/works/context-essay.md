@@ -1,0 +1,1 @@
+[PLACEHOLDER] The student's context essay (350–450 words) goes here. Write it in Google Docs, download it as Markdown (File → Download → Markdown), and paste it here exactly as submitted to MySMES, including its Works Cited. Then set the work's status to "ready" in src/content/works.ts.

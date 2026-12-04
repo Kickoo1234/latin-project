@@ -1,0 +1,1 @@
+[PLACEHOLDER] The student's rhetorical analysis essay (350–450 words, at least three Latin quotations) goes here, pasted exactly as submitted to MySMES with its Works Cited. Then set the work's status to "ready" in src/content/works.ts.

@@ -1,0 +1,1 @@
+[PLACEHOLDER] The student's literary translation (35–45 lines) goes here. Keep one line of the translation per line of text: line breaks are preserved. Paste it exactly as submitted to MySMES, then set the work's status to "ready" in src/content/works.ts.

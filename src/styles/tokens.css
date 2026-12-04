@@ -1,0 +1,21 @@
+:root {
+  --wall-hero: #2f281e;
+  --wall-ars: #3a3024;
+  --wall-daphne: #1b261e;
+  --wall-thisbe: #140d12;
+  --wall: var(--wall-hero);
+
+  --marble: #e9dfc9;
+  --marble-dim: rgb(233 223 201 / 0.68);
+  --brass: #b69a64;
+  --paper: #f0e9d9;
+  --ink: #25231e;
+  --ink-dim: rgb(37 35 30 / 0.7);
+  --ink-brass: #7a6236;
+
+  --font-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'EB Garamond', 'Iowan Old Style', Georgia, serif;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --nav-h: 3.5rem;
+  --gutter: clamp(1rem, 5vw, 5rem);
+}

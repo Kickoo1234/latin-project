@@ -1,0 +1,77 @@
+.nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  height: var(--nav-h);
+  padding: 0 var(--gutter);
+  background: linear-gradient(var(--wall) 35%, transparent);
+  font: 500 0.8rem/1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.brand {
+  margin-right: auto;
+  font: 500 1rem/1 var(--font-display);
+  letter-spacing: 0.32em;
+  text-decoration: none;
+}
+
+.links {
+  display: flex;
+  gap: 1.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links a {
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+.links a:hover {
+  opacity: 1;
+}
+
+.menuButton {
+  display: none;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgb(182 154 100 / 0.6);
+  background: none;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.menu {
+  inset: var(--nav-h) var(--gutter) auto auto;
+  min-width: 12rem;
+  margin: 0;
+  padding: 0.6rem 0;
+  border: 1px solid rgb(182 154 100 / 0.4);
+  background: rgb(14 11 9 / 0.97);
+  color: var(--marble);
+  list-style: none;
+}
+
+.menu a {
+  display: block;
+  padding: 0.8rem 1.2rem;
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  .links {
+    display: none;
+  }
+
+  .menuButton {
+    display: inline-block;
+  }
+}
