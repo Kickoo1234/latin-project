@@ -1,13 +1,27 @@
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { motion, type MotionStyle } from 'motion/react';
 import type { Scene as SceneData } from '../content/types.ts';
+import { rgbChannels } from '../lib/colour.ts';
+import { toneFor, wallBand, wallColor } from '../lib/daylight.ts';
 import { ArtPlane } from './ArtPlane.tsx';
+import { Colonnade } from './Colonnade.tsx';
 import { Legend } from './Legend.tsx';
 import type { OpenWork } from './open-work.ts';
 import styles from './Scene.module.css';
 import { useSceneMotion } from './useSceneMotion.ts';
 
-export function Scene({ scene, layer, onOpen }: { scene: SceneData; layer: number; onOpen: OpenWork }) {
+export function Scene({
+  scene,
+  layer,
+  first,
+  onOpen,
+}: {
+  scene: SceneData;
+  layer: number;
+  /** The room right after the hero, which is already this wall's colour: no band to fade in. */
+  first: boolean;
+  onOpen: OpenWork;
+}) {
   const frameRef = useRef<HTMLDivElement>(null);
   const m = useSceneMotion(frameRef, scene.zoom);
   const { painting } = scene;
@@ -19,18 +33,28 @@ export function Scene({ scene, layer, onOpen }: { scene: SceneData; layer: numbe
   } as MotionStyle;
   const textStyle = { y: m.near, '--t': m.textT } as MotionStyle;
 
+  const wall = wallColor(scene.day);
+  const room: Record<string, string | number> = {
+    zIndex: layer,
+    '--room-wall': rgbChannels(wall),
+    ...(first ? { backgroundColor: `rgb(${rgbChannels(wall)})` } : { backgroundImage: wallBand(wall) }),
+  };
+  const roomStyle = room as CSSProperties;
+
   return (
     <section
       id={`scene-${scene.id}`}
       className={styles.scene}
-      style={{ zIndex: layer }}
+      style={roomStyle}
       aria-labelledby={`${scene.id}-title`}
       data-scene=""
-      data-wall={scene.wall}
+      data-day={scene.day}
+      data-tone={toneFor(scene.day)}
       data-settled={m.settled ? '' : undefined}
       data-flip={scene.flip ? '' : undefined}
       data-portrait={portrait ? '' : undefined}
     >
+      <Colonnade variant="wall" />
       <span id={scene.id} className={styles.anchor} aria-hidden="true" />
       <div className={styles.stage}>
         <motion.div className={styles.far} style={{ y: m.far }} aria-hidden="true" data-decorative="">

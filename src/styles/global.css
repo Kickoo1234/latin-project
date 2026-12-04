@@ -5,8 +5,8 @@
 }
 
 html {
-  background: var(--wall);
-  color: var(--marble);
+  background: var(--wall-noon);
+  color: var(--fg);
   scrollbar-gutter: stable;
   scroll-behavior: smooth;
   /* WebKit's scroll anchoring reads scroll-linked parallax transforms (hero lift, scene drift) as
@@ -21,7 +21,9 @@ html:has(dialog[open]) {
 
 body {
   margin: 0;
-  background: var(--wall);
+  /* Each room paints its own wall (Scene.tsx) and the hero paints noon, so the body only shows below the
+     last room: night. The canvas (html, above) is noon, for overscroll above the hero. */
+  background: var(--wall-night);
   font: 400 1.125rem/1.55 var(--font-body);
   -webkit-font-smoothing: antialiased;
 }

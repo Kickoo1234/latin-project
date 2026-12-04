@@ -20,7 +20,8 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(15rem, 1fr);
-  gap: clamp(1.5rem, 4vw, 4.5rem);
+  --gap: clamp(1.5rem, 4vw, 4.5rem);
+  gap: var(--gap);
   align-items: center;
   max-width: 1440px;
   margin: 0 auto;
@@ -40,7 +41,7 @@
   inset: 50% 0 auto;
   z-index: 0;
   margin-top: -0.5em;
-  color: rgb(233 223 201 / 0.05);
+  color: var(--ghost);
   font: 500 clamp(7rem, 24vw, 24rem)/1 var(--font-display);
   letter-spacing: 0.12em;
   text-align: center;
@@ -55,6 +56,11 @@
   pointer-events: auto;
 }
 
+/* Text above the art column, so the lamp's pool of light (ArtPlane) never lies over words. */
+.text {
+  z-index: 2;
+}
+
 .artcol {
   display: flex;
   flex-direction: column;
@@ -64,19 +70,21 @@
 
 .tomb {
   width: min(100cqi, calc(var(--maxh) * var(--arn)));
+  position: relative;
+  z-index: 0;
   margin: 0.9rem 0 0;
-  color: var(--marble-dim);
+  color: var(--fg-dim);
   font-size: 0.82rem;
   line-height: 1.45;
 }
 
 .tomb b {
-  color: var(--marble);
+  color: var(--fg);
   font-weight: 500;
 }
 
 .tomb a {
-  color: var(--marble-dim);
+  color: var(--fg-dim);
 }
 
 .text {
@@ -102,7 +110,7 @@
 
 .kicker {
   margin: 0;
-  color: var(--brass);
+  color: var(--accent);
   font: 500 0.85rem/1 var(--font-body);
   letter-spacing: 0.3em;
 }
@@ -115,20 +123,20 @@
 
 .tagline {
   margin: 0;
-  color: var(--marble-dim);
+  color: var(--fg-dim);
   font: italic 400 1.45rem/1.3 var(--font-display);
 }
 
 .lede {
   margin: 1.4rem 0 0;
-  color: var(--marble-dim);
+  color: var(--fg-dim);
 }
 
 .epigraph {
   margin: 1.2rem 0 0;
   padding-left: 1rem;
-  border-left: 1px solid rgb(182 154 100 / 0.5);
-  color: var(--marble-dim);
+  border-left: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--fg-dim);
   font-style: italic;
 }
 
@@ -148,7 +156,38 @@
     transform: none !important;
   }
 
+  /* Stacked, the text plate must not rise over the credit line above it. */
+  .text {
+    --plate-top: calc(var(--gap) / 2);
+  }
+
   .title {
     font-size: 2.6rem;
   }
+}
+
+/* Text plates: a patch of this room's own wall behind each text block, opaque over the text and
+   fading out around it. The wall is flat inside a room, so a plate is invisible on its own; it hides
+   the colonnade stripes and the lamp's glow from behind words, which keeps every text role at the
+   contrast tests/unit/daylight.test.ts checks. The side fade stays within half the column gap, so a
+   plate never reaches the painting. */
+.text::before,
+.tomb::before {
+  --fade-x: calc(var(--gap) / 2);
+  --fade-y: var(--plate-top, 2.5rem);
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--fade-y)) calc(-1 * var(--fade-x)) -2.5rem;
+  z-index: -1;
+  background: rgb(var(--room-wall));
+  mask-image:
+    linear-gradient(90deg, transparent, #000 var(--fade-x), #000 calc(100% - var(--fade-x)), transparent),
+    linear-gradient(transparent, #000 var(--fade-y), #000 calc(100% - 2.5rem), transparent);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+/* The credit line sits just under the frame: its plate must not rise over the painting. */
+.tomb {
+  --plate-top: 0.6rem;
 }

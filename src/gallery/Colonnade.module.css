@@ -1,0 +1,70 @@
+.wall,
+.moulding {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* Screen against the room's wall. It sits here, not on the stripes: the mask on this element makes it
+     an isolated group, so a blend on the stripes would only blend them with each other, against nothing. */
+  mix-blend-mode: screen;
+}
+
+/* Fades in with the room's wall band (daylight BAND_START_SVH / BAND_END_SVH), so a room's light
+   never falls on the room before it. */
+.wall {
+  mask-image: linear-gradient(transparent 6svh, #000 16svh);
+}
+
+/* Only the moulding ring around the canvas (the mount's padding): the light never touches the painting. */
+.moulding {
+  padding: var(--moulding);
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+}
+
+.stripes {
+  position: absolute;
+  inset: 0 -40%;
+  /* The defaults equal daylight REST_GEOMETRY: the page before scripts run, and reduced motion. */
+  transform: translateY(var(--col-y, 20%)) skewX(var(--col-skew, 16deg)) scaleX(var(--col-sx, 1));
+  mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
+  will-change: transform, opacity;
+}
+
+/* Soft edges are baked into each gradient: no filter runs per frame. Period 80px; scaleX varies it. */
+.noon {
+  opacity: var(--col-noon, 0.4);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    rgb(255 247 228) 6px,
+    rgb(255 247 228) 37px,
+    transparent 43px,
+    transparent 80px
+  );
+}
+
+.dusk {
+  opacity: var(--col-dusk, 0);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    rgb(255 160 80) 12px,
+    rgb(255 160 80) 45px,
+    transparent 57px,
+    transparent 80px
+  );
+}
+
+.night {
+  opacity: var(--col-night, 0);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    rgb(150 172 230) 12px,
+    rgb(150 172 230) 26px,
+    transparent 38px,
+    transparent 80px
+  );
+}

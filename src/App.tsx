@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { Gallery } from './gallery/Gallery.tsx';
 import type { OpenWork } from './gallery/open-work.ts';
+import { useDaylight } from './gallery/useDaylight.ts';
 import { ReaderDialog } from './reader/ReaderDialog.tsx';
 import { useWorkParam } from './reader/useWorkParam.ts';
 import { Hero } from './sections/Hero.tsx';
@@ -9,6 +10,7 @@ import { Nav } from './sections/Nav.tsx';
 export default function App() {
   const { work, part, open, close } = useWorkParam();
   const trigger = useRef<HTMLElement | null>(null);
+  useDaylight();
 
   const openWork = useCallback<OpenWork>(
     (id, from, partId) => {

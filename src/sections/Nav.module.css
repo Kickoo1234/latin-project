@@ -7,10 +7,22 @@
   gap: 1.6rem;
   height: var(--nav-h);
   padding: 0 var(--gutter);
-  background: linear-gradient(var(--wall) 35%, transparent);
   font: 500 0.8rem/1 var(--font-body);
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* The backdrop is opaque through the link row, then fades out below it. Only its colour (--nav-bg, the
+   wall under the nav, "r g b") changes per frame; the mask is static. Opaque, so the links' contrast
+   depends only on --nav-bg (daylight navTone). */
+.nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: rgb(var(--nav-bg, var(--wall-noon-ch)));
+  mask-image: linear-gradient(#000 62%, transparent);
+  pointer-events: none;
 }
 
 .brand {
@@ -41,7 +53,7 @@
   display: none;
   min-height: 44px;
   padding: 0.45rem 0.9rem;
-  border: 1px solid rgb(182 154 100 / 0.6);
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
   background: none;
   font-size: 0.75rem;
   letter-spacing: 0.14em;
@@ -54,9 +66,11 @@
   min-width: 12rem;
   margin: 0;
   padding: 0.6rem 0;
-  border: 1px solid rgb(182 154 100 / 0.4);
+  border: 1px solid color-mix(in srgb, var(--brass) 40%, transparent);
   background: rgb(14 11 9 / 0.97);
   color: var(--marble);
+  /* The popover is dark in every tone, so its focus ring is brass, not the nav's day tone. */
+  --focus: var(--brass);
   list-style: none;
 }
 

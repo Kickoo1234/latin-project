@@ -1,8 +1,5 @@
-import type { Hex } from '../lib/wall.ts';
 import { academicAllocation, sceneTextFor } from './allocation.ts';
 import type { Scene } from './types.ts';
-
-export const HERO_WALL: Hex = '#2f281e';
 
 /** Hotspot objects and coordinates are provisional until the essays exist (spec §5.1). */
 export const scenes: Scene[] = [
@@ -13,7 +10,7 @@ export const scenes: Scene[] = [
     tagline: 'Love as an art',
     kicker: 'MERIDIES',
     farWord: 'AMOR',
-    wall: '#3a3024',
+    day: 0,
     text: sceneTextFor('ars-amatoria'),
     intro: '[PLACEHOLDER] Two or three sentences introducing the Ars Amatoria, in the student’s voice.',
     epigraph: null,
@@ -43,7 +40,7 @@ export const scenes: Scene[] = [
     tagline: 'Love as a force',
     kicker: 'VESPER',
     farWord: 'FUGA',
-    wall: '#1b261e',
+    day: 0.5,
     text: sceneTextFor('apollo-daphne'),
     intro: '[PLACEHOLDER] Two or three sentences introducing Apollo and Daphne (Metamorphoses I), in the student’s voice.',
     epigraph: null,
@@ -73,7 +70,7 @@ export const scenes: Scene[] = [
     tagline: 'Love as a tragedy',
     kicker: 'NOX',
     farWord: 'RIMA',
-    wall: '#140d12',
+    day: 1,
     text: sceneTextFor('pyramus-thisbe'),
     intro: '[PLACEHOLDER] Two or three sentences introducing Pyramus and Thisbe (Metamorphoses IV), in the student’s voice.',
     epigraph: null,

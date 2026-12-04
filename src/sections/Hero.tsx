@@ -1,5 +1,4 @@
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { HERO_WALL } from '../content/scenes.ts';
 import { heroFrame } from '../lib/motion-math.ts';
 import styles from './Hero.module.css';
 
@@ -11,7 +10,7 @@ export function Hero() {
   const opacity = useTransform(frame, (f) => f.opacity);
 
   return (
-    <header className={styles.hero} data-wall={HERO_WALL}>
+    <header className={styles.hero} data-day="0" data-tone="day">
       <motion.div className={styles.inner} style={{ y, opacity }}>
         <h1 className={styles.title}>OVIDIUS</h1>
         <div className={styles.rule} aria-hidden="true" />

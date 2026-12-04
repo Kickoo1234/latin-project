@@ -16,7 +16,7 @@ function closeMenu(event: MouseEvent<HTMLAnchorElement>) {
 
 export function Nav() {
   return (
-    <nav className={styles.nav} aria-label="Exhibition">
+    <nav className={styles.nav} aria-label="Exhibition" data-nav="" data-tone="day">
       <a className={styles.brand} href="#top">
         OVIDIUS
       </a>

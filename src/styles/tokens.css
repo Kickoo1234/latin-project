@@ -1,21 +1,44 @@
 :root {
-  --wall-hero: #2f281e;
-  --wall-ars: #3a3024;
-  --wall-daphne: #1b261e;
-  --wall-thisbe: #140d12;
-  --wall: var(--wall-hero);
+  --wall-noon: #c8ba9e;
+  --wall-noon-ch: 200 186 158; /* the same colour as channels, for rgb(var(--x) / a); checked in daylight.test.ts */
+  --wall-night: #0f0a0e;
 
   --marble: #e9dfc9;
-  --marble-dim: rgb(233 223 201 / 0.68);
+  --marble-dim: color-mix(in srgb, var(--marble) 68%, transparent);
   --brass: #b69a64;
   --paper: #f0e9d9;
   --ink: #25231e;
-  --ink-dim: rgb(37 35 30 / 0.7);
+  --ink-dim: color-mix(in srgb, var(--ink) 70%, transparent);
   --ink-brass: #7a6236;
+  --ink-brass-day: #544020;
+  --moulding: 8px;
+
+  /* Tone roles. The night tone (marble on dark walls) is the default; [data-tone='day'] swaps them.
+     The values are checked for WCAG AA against each room's wall by tests/unit/daylight.test.ts. */
+  --fg: var(--marble);
+  --fg-dim: var(--marble-dim);
+  --accent: var(--brass);
+  --hair: color-mix(in srgb, var(--marble) 16%, transparent);
+  --ghost: color-mix(in srgb, var(--marble) 5%, transparent);
+  --focus: var(--brass);
 
   --font-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
   --font-body: 'EB Garamond', 'Iowan Old Style', Georgia, serif;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --nav-h: 3.5rem;
   --gutter: clamp(1rem, 5vw, 5rem);
+}
+
+/* Noon: the hero and Room I (dark ink on pale stone). */
+[data-tone='day'] {
+  --fg: var(--ink);
+  --fg-dim: color-mix(in srgb, var(--ink) 78%, transparent);
+  --accent: var(--ink-brass-day);
+  --hair: color-mix(in srgb, var(--ink) 20%, transparent);
+  --ghost: color-mix(in srgb, var(--ink) 6%, transparent);
+  --focus: var(--ink-brass-day);
+}
+
+[data-tone] {
+  color: var(--fg);
 }

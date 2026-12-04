@@ -1,5 +1,3 @@
-import type { Hex } from '../lib/wall.ts';
-
 export type SceneId = 'ars-amatoria' | 'apollo-daphne' | 'pyramus-thisbe';
 export type AcademicKind = 'context-essay' | 'literary-translation' | 'rhetorical-analysis';
 export type WorkCategory = 'academic' | 'previous' | 'creative';
@@ -67,7 +65,8 @@ export interface Scene {
   tagline: string;
   kicker: string;
   farWord: string;
-  wall: Hex;
+  /** Time of day for the room: 0 noon, 0.5 dusk, 1 night (spec §4). */
+  day: 0 | 0.5 | 1;
   text: string;
   intro: string;
   epigraph: string | null;
