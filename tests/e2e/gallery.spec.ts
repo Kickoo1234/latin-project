@@ -63,3 +63,27 @@ test('nav anchors land on each painting', async ({ page, isMobile }) => {
   await page.getByRole('navigation', { name: 'Exhibition' }).getByRole('link', { name: 'III · Thisbe', exact: true }).click();
   await expect(page.locator('#scene-pyramus-thisbe [data-frame]')).toBeInViewport({ ratio: 0.5 });
 });
+
+for (const size of [
+  { width: 1280, height: 720 },
+  { width: 360, height: 640 },
+]) {
+  test(`hotspot labels stay inside their painting at ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    for (const scene of ['ars-amatoria', 'apollo-daphne', 'pyramus-thisbe']) {
+      await settle(page, scene);
+      const frame = (await page.locator(`#scene-${scene} [data-frame]`).boundingBox())!;
+      for (const hotspot of await page.locator(`#scene-${scene} button[data-work]`).all()) {
+        await hotspot.evaluate((el) => el.focus({ preventScroll: true }));
+        const tag = hotspot.locator('span').nth(1);
+        await expect(tag).toHaveCSS('opacity', '1');
+        const box = (await tag.boundingBox())!;
+        expect(box.x, `${scene} label left edge`).toBeGreaterThanOrEqual(frame.x - 1);
+        expect(box.x + box.width, `${scene} label right edge`).toBeLessThanOrEqual(frame.x + frame.width + 1);
+        expect(box.y, `${scene} label top edge`).toBeGreaterThanOrEqual(frame.y - 1);
+        expect(box.y + box.height, `${scene} label bottom edge`).toBeLessThanOrEqual(frame.y + frame.height + 1);
+      }
+    }
+  });
+}

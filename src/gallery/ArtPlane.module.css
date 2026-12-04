@@ -3,6 +3,7 @@
   width: min(100cqi, calc(var(--maxh) * var(--arn)));
   aspect-ratio: var(--arn);
   overflow: hidden;
+  container-type: inline-size;
   background: #000;
   box-shadow: 0 2.5rem 6rem rgb(0 0 0 / 0.55);
 }
@@ -97,28 +98,22 @@
 .tag {
   position: absolute;
   top: calc(100% + 0.1rem);
+  /* Anchored at the hotspot centre, then shifted left by x of its own width: the label spans
+     [x*W - x*w, x*W + (1-x)*w] in the frame, so it stays inside whenever w <= W. */
   left: 50%;
+  width: max-content;
+  max-width: calc(100cqi - 1rem);
   padding: 0.35rem 0.6rem;
   background: rgb(18 14 10 / 0.88);
   color: var(--marble);
-  font: 500 0.78rem/1 var(--font-body);
+  font: 500 0.78rem/1.25 var(--font-body);
   letter-spacing: 0.06em;
-  white-space: nowrap;
-  translate: -50% 0;
+  text-align: left;
+  white-space: normal;
+  translate: calc(var(--x) * -100%) 0;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s;
-}
-
-.hotspot[data-align='start'] .tag {
-  left: 0;
-  translate: 0 0;
-}
-
-.hotspot[data-align='end'] .tag {
-  right: 0;
-  left: auto;
-  translate: 0 0;
 }
 
 .hotspot:hover .ring,

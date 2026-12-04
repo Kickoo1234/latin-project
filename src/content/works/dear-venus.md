@@ -19,7 +19,3 @@ Do you need romantic help? Perhaps you’re trying to get the girl of your dream
 So the other day I received a letter from a young man by the name of Lucius Caecilius Iucundus. He sought out advice on how to approach this girl that he is separated oh-so-far away from. To this I will answer: the Circus Maximus is a great place to meet and garner the attention of others. For one, the packed seating allows for close seating to your lover, not an awkward encounter; in fact many others do so as well (139). Thus, do not be afraid to approach your lover and sit next to them. And also the commute to the Circus Maximus is much less bothersome than a commute across the city. Another piece of advice is to not be hesitant to praise her hair or hands; after all, all women believe that there will be the one that suits them (621, 623-624). This will help you obtain her best impression. With these two pieces of advice, I wish you the best of luck
 
 Venus
-
----
-
-No AI tools were used in the completion of this project

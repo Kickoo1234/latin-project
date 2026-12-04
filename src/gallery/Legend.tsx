@@ -5,7 +5,7 @@ import type { OpenWork } from './open-work.ts';
 
 export function Legend({ scene, onOpen }: { scene: Scene; onOpen: OpenWork }) {
   return (
-    <ol className={styles.legend} aria-label={`Works in ${scene.title}`}>
+    <ol className={styles.legend} role="list" aria-label={`Works in ${scene.title}`}>
       {scene.hotspots.map((h) => {
         const work = getWork(h.work);
         return (

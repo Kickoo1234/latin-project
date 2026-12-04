@@ -13,7 +13,3 @@ We interviewed a local wildlife expert, and they said this: “The presence of a
 When Thisbe returned to the designated meeting place, she discovered Pyramus beneath the mulberry tree. The subsequent events resulted in both of their deaths (lines 128-166).
 
 One thing that the crime scene experts picked up on was that mulberry tree’s previously white fruit turned into a dark purple color. Regardless, following the tragedy, both families arranged funeral ceremonies and placed the couple’s ashes in a single urn (lines 158-166). Thus it is concluded that no one was killed by the lioness.
-
----
-
-No AI tools were used in the completion of this project

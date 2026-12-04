@@ -25,7 +25,10 @@ export function useSceneMotion(target: RefObject<HTMLElement | null>, zoom: numb
   const far = useTransform(frame, (f) => `${f.farVh}vh`);
   const near = useTransform(frame, (f) => `${f.nearVh}vh`);
   const drift = useTransform(frame, (f) => `${f.driftVh}vh`);
+  // Listen to a boolean, not to `frame`: `frame` holds a fresh object on every render, so its
+  // 'change' event fires during render and the setState below loops ("Too many re-renders").
+  const settledValue = useTransform(frame, (f) => f.settled);
   const [settled, setSettled] = useState(false);
-  useMotionValueEvent(frame, 'change', (f) => setSettled(f.settled));
+  useMotionValueEvent(settledValue, 'change', setSettled);
   return { scale, shade, glow, textT, far, near, drift, settled: reduced || settled };
 }

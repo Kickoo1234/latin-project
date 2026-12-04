@@ -1238,10 +1238,6 @@ Do you need romantic help? Perhaps you’re trying to get the girl of your dream
 So the other day I received a letter from a young man by the name of Lucius Caecilius Iucundus. He sought out advice on how to approach this girl that he is separated oh-so-far away from. To this I will answer: the Circus Maximus is a great place to meet and garner the attention of others. For one, the packed seating allows for close seating to your lover, not an awkward encounter; in fact many others do so as well (139). Thus, do not be afraid to approach your lover and sit next to them. And also the commute to the Circus Maximus is much less bothersome than a commute across the city. Another piece of advice is to not be hesitant to praise her hair or hands; after all, all women believe that there will be the one that suits them (621, 623-624). This will help you obtain her best impression. With these two pieces of advice, I wish you the best of luck
 
 Venus
-
----
-
-No AI tools were used in the completion of this project
 ```
 
 `art-critique-article.md`:
@@ -1284,8 +1280,6 @@ This specific artist focuses on the chase itself, capturing both Apollo's determ
 ---
 
 “Mosaic Pavement Depicting Apollo Trying to Assault Daphne.” Late 3rd century CE, stone, Princeton University Art Museum, https://artmuseum.princeton.edu/art/collections/objects/29457. Accessed 20 Oct. 2026.
-
-No AI tools were used in the completion of this project
 ```
 
 `babylonian-chronicle.md`:
@@ -1305,10 +1299,6 @@ We interviewed a local wildlife expert, and they said this: “The presence of a
 When Thisbe returned to the designated meeting place, she discovered Pyramus beneath the mulberry tree. The subsequent events resulted in both of their deaths (lines 128-166).
 
 One thing that the crime scene experts picked up on was that mulberry tree’s previously white fruit turned into a dark purple color. Regardless, following the tragedy, both families arranged funeral ceremonies and placed the couple’s ashes in a single urn (lines 158-166). Thus it is concluded that no one was killed by the lioness.
-
----
-
-No AI tools were used in the completion of this project
 ```
 
 `investigation-board-text.md` (a text alternative transcribed from the board):

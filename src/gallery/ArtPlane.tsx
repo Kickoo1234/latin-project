@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useState, type CSSProperties, type RefObject } from 'react';
 import { motion, type MotionValue } from 'motion/react';
 import type { Scene } from '../content/types.ts';
 import { getWork } from '../content/works.ts';
@@ -40,15 +40,13 @@ export function ArtPlane({ scene, frameRef, scale, shade, glow, onOpen }: ArtPla
         <motion.div className={styles.glow} style={{ opacity: glow }} aria-hidden="true" />
         {scene.hotspots.map((h) => {
           const title = getWork(h.work).title;
-          const align = h.x < 0.2 ? 'start' : h.x > 0.8 ? 'end' : undefined;
           return (
             <button
               key={h.numeral}
               type="button"
               className={styles.hotspot}
-              style={{ left: `${h.x * 100}%`, top: `${h.y * 100}%` }}
+              style={{ left: `${h.x * 100}%`, top: `${h.y * 100}%`, '--x': h.x } as CSSProperties}
               data-work={h.work}
-              data-align={align}
               aria-label={`${h.numeral}: ${h.object}, ${title}`}
               onClick={(event) => onOpen(h.work, event.currentTarget)}
             >

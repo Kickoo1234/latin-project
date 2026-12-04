@@ -21,5 +21,3 @@ This specific artist focuses on the chase itself, capturing both Apollo's determ
 ---
 
 “Mosaic Pavement Depicting Apollo Trying to Assault Daphne.” Late 3rd century CE, stone, Princeton University Art Museum, https://artmuseum.princeton.edu/art/collections/objects/29457. Accessed 20 Oct. 2026.
-
-No AI tools were used in the completion of this project
