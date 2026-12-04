@@ -1,4 +1,12 @@
 # Academic content and rubric traceability
+> **Revision 2 (2026-12-03):**
+> - **Assignment:** now in this folder (`00-ASSIGNMENT.txt`), and the teacher has approved a self-coded site.
+> - **Art critique:** covers the Princeton Antioch mosaic. Assets and citation are in `src/content/assets/daphne-critique/` (see `SOURCE.md` there).
+> - **Essays and translation:** the student supplies them later; use labelled placeholders until then.
+> - **Allocation:** stays configurable.
+> - **Creative additions:** no dedicated shelf.
+> - **Agents:** NEVER commit; always wait for the owner.
+
 **Primary source:** `Ovid Website Final Project.docx`, Advanced Latin Literature, pages 1–3. Due Thursday, December 17. This checklist paraphrases requirements; the original directions govern.
 
 ## 1. Rubric (50 points)

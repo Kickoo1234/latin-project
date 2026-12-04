@@ -1,0 +1,515 @@
+<!doctype html>
+<!--
+  THROWAWAY PROTOTYPE: scroll-approach comparison for OVIDIVS.
+  Not production code. No dependencies. Painting choices and hotspot mappings are provisional.
+  Modes:   ?mode=rooms  (independent sticky sections, fade through darkness)
+           ?mode=flow   (continuous cinematic normal flow: parallax, overlap, ambient wall)
+  Extras:  ?rm=1 forces reduced motion · ?debug=hotspots logs normalised click coords
+  Run:     python3 -m http.server -d prototypes/scroll-compare 5199   →  http://localhost:5199
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OVIDIVS: scroll prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --wall: #2f281e;
+    --marble: #e9dfc9;
+    --marble-dim: rgb(233 223 201 / .66);
+    --brass: #b69a64;
+    --paper: #f0e9d9;
+    --ink: #25231e;
+    --ink-brass: #7a6236;
+    --display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+    --body: "EB Garamond", "Iowan Old Style", Georgia, serif;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; background: var(--wall); }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { margin: 0; background: var(--wall); color: var(--marble); font: 400 1.125rem/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+
+  /* ---------- nav ---------- */
+  .nav { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; gap: 1.6rem; align-items: baseline;
+    padding: .9rem clamp(1rem, 5vw, 5rem) 1.4rem; font: 500 .8rem/1 var(--body); letter-spacing: .14em; text-transform: uppercase;
+    background: linear-gradient(var(--wall) 30%, transparent); }
+  .nav .brand { font: 500 1rem/1 var(--display); letter-spacing: .32em; margin-right: auto; text-decoration: none; }
+  .nav a { text-decoration: none; opacity: .8; }
+  .nav a:hover { opacity: 1; }
+  @media (max-width: 760px) { .nav a:not(.brand) { display: none; } }
+
+  /* ---------- prototype controls ---------- */
+  .proto { position: fixed; left: 1rem; bottom: 1rem; z-index: 30; display: flex; gap: .25rem; align-items: center; flex-wrap: wrap;
+    padding: .35rem; border-radius: 999px; background: rgb(10 8 6 / .78); backdrop-filter: blur(8px);
+    font: 500 .72rem/1 system-ui, sans-serif; letter-spacing: .04em; border: 1px solid rgb(255 255 255 / .12); max-width: calc(100vw - 2rem); }
+  .proto span { padding: 0 .6rem; opacity: .6; }
+  .proto button { border: 0; background: transparent; padding: .5rem .8rem; border-radius: 999px; cursor: pointer; opacity: .75; }
+  .proto button[aria-pressed="true"] { background: var(--marble); color: #111; opacity: 1; }
+  .proto em { font-style: normal; padding: 0 .6rem; color: var(--brass); }
+
+  /* ---------- hero ---------- */
+  .hero { min-height: 100svh; display: grid; place-content: center; text-align: center; padding: 6rem 1.5rem 4rem; position: relative; }
+  .hero > * { translate: 0 calc(var(--hp, 0) * -18svh); opacity: calc(1 - var(--hp, 0) * 1.3); }
+  .hero h1 { margin: 0; font: 400 clamp(3.2rem, 11vw, 9rem)/1 var(--display); letter-spacing: .34em; margin-right: -.34em; }
+  .hero .rule { width: 5rem; height: 1px; background: var(--brass); margin: 1.6rem auto; }
+  .hero .sub { font: italic 400 clamp(1.4rem, 3vw, 2.1rem)/1.2 var(--display); margin: 0; }
+  .hero .desc { margin: 1.2rem auto 2.4rem; max-width: 34rem; color: var(--marble-dim); }
+  .hero .actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: .8rem 1.4rem; border: 1px solid rgb(182 154 100 / .7); text-decoration: none;
+    font: 500 .8rem/1 var(--body); letter-spacing: .16em; text-transform: uppercase; }
+  .btn.ghost { border-color: transparent; color: var(--marble-dim); }
+  .hero .intro-anim { animation: rise 1.4s var(--ease) both; }
+  .hero .intro-anim:nth-child(2) { animation-delay: .15s; } .hero .intro-anim:nth-child(3) { animation-delay: .3s; }
+  .hero .intro-anim:nth-child(4) { animation-delay: .45s; } .hero .intro-anim:nth-child(5) { animation-delay: .6s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+
+  /* ---------- scenes ---------- */
+  .scene { position: relative; --light: 1; --scale: 1; --t: 1; --far: 0px; --near: 0px; --drift: 0px; }
+  .anchor { position: absolute; left: 0; top: 0; }
+  .stage { position: relative; display: grid; align-items: center; gap: clamp(1.5rem, 4vw, 4.5rem);
+    grid-template-columns: minmax(0, var(--artcols, 1.3fr)) minmax(15rem, 1fr);
+    max-width: 1440px; margin: 0 auto; padding: 8svh clamp(1rem, 5vw, 5rem) 5svh; }
+  .scene[data-flip] .artcol { order: 2; }
+  .far { position: absolute; left: 50%; top: 50%; z-index: 0; pointer-events: none; white-space: nowrap;
+    font: 500 clamp(7rem, 24vw, 24rem)/1 var(--display); letter-spacing: .12em; color: rgb(233 223 201 / .05);
+    transform: translate(-50%, calc(-50% + var(--far))); }
+  .artcol, .text { position: relative; z-index: 1; }
+  .artcol { container-type: inline-size; display: flex; flex-direction: column; align-items: center; translate: 0 var(--drift); }
+  .frame { position: relative; overflow: hidden; width: min(100cqi, calc(74svh * var(--arn))); aspect-ratio: var(--arn);
+    box-shadow: 0 2.5rem 6rem rgb(0 0 0 / .55); background: #000; }
+  .plane { position: absolute; inset: 0; transform: scale(var(--scale)); transform-origin: calc(var(--ox) * 100%) calc(var(--oy) * 100%); will-change: transform; }
+  .plane img { width: 100%; height: 100%; display: block; }
+  .shade { position: absolute; inset: 0; background: #070504; opacity: calc(.9 * (1 - var(--light))); pointer-events: none; }
+  .glow { position: absolute; inset: 0; pointer-events: none; opacity: calc(var(--light) * .55);
+    background: radial-gradient(120% 60% at 50% -10%, rgb(255 236 200 / .18), transparent 60%); mix-blend-mode: soft-light; }
+  .tomb { width: min(100cqi, calc(74svh * var(--arn))); margin-top: .9rem; font-size: .82rem; line-height: 1.4; color: var(--marble-dim);
+    opacity: var(--light); }
+  .tomb b { font-weight: 500; color: var(--marble); }
+  .tomb a { color: var(--marble-dim); }
+
+  /* hotspots: live on the plane, never move independently of it */
+  .hs { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); translate: -50% -50%;
+    width: 44px; height: 44px; display: grid; place-items: center; border: 0; padding: 0; background: none; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity .5s var(--ease); }
+  .hs i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--brass);
+    background: rgb(18 14 10 / .62); backdrop-filter: blur(3px); font: 600 .95rem/1 var(--display); font-style: normal; color: var(--marble);
+    transition: transform .3s var(--ease), background .3s; }
+  .hs::after { content: attr(data-label); position: absolute; left: 50%; top: calc(100% + .1rem); translate: -50% 0; white-space: nowrap;
+    padding: .35rem .6rem; background: rgb(18 14 10 / .85); font: 500 .78rem/1 var(--body); letter-spacing: .06em; color: var(--marble);
+    opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .hs:hover i, .hs:focus-visible i { transform: scale(1.12); background: var(--brass); color: #16110b; }
+  .hs:hover::after, .hs:focus-visible::after { opacity: 1; }
+  .scene[data-settled] .hs, .scene:focus-within .hs { opacity: 1; pointer-events: auto; }
+  .scene[data-settled] .hs i { animation: pulse 1.6s var(--ease) 1; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgb(182 154 100 / .7); } 100% { box-shadow: 0 0 0 16px rgb(182 154 100 / 0); } }
+
+  /* text column: staggered reveal driven by --t (0→1) */
+  .text { translate: 0 var(--near); max-width: 30rem; }
+  .text > * { --k: clamp(0, calc(var(--t) * 2.6 - var(--i) * .32), 1); opacity: var(--k); transform: translateY(calc((1 - var(--k)) * 22px)); }
+  .text > :nth-child(1) { --i: 0; } .text > :nth-child(2) { --i: 1; } .text > :nth-child(3) { --i: 2; }
+  .text > :nth-child(4) { --i: 3; } .text > :nth-child(5) { --i: 4; } .text > :nth-child(6) { --i: 5; }
+  .num { margin: 0; font: 500 .85rem/1 var(--body); letter-spacing: .3em; color: var(--brass); }
+  .text h2 { margin: .7rem 0 .2rem; font: 400 clamp(2.4rem, 4.6vw, 4.2rem)/1 var(--display); letter-spacing: .02em; }
+  .text .tag { margin: 0; font: italic 400 1.45rem/1.3 var(--display); color: var(--marble-dim); }
+  .text .lede { margin: 1.4rem 0 0; color: var(--marble-dim); }
+  .text .epi { margin: 1.2rem 0 0; padding-left: 1rem; border-left: 1px solid rgb(182 154 100 / .5); font: italic 1.05rem/1.5 var(--body); color: var(--marble-dim); }
+  .legend { list-style: none; margin: 1.8rem 0 0; padding: 1rem 0 0; border-top: 1px solid rgb(233 223 201 / .16); display: grid; gap: .2rem; }
+  .legend button { display: grid; grid-template-columns: 2rem 1fr; gap: .5rem; align-items: baseline; width: 100%; text-align: left;
+    border: 0; background: none; padding: .55rem .2rem; cursor: pointer; }
+  .legend button:hover { background: rgb(233 223 201 / .05); }
+  .legend b { font: 600 1rem/1 var(--display); color: var(--brass); }
+  .legend small { display: block; font-size: .85rem; color: var(--marble-dim); }
+
+  /* ---------- MODE: rooms (independent sticky sections) ---------- */
+  html[data-eff="rooms"] .scene { height: 210svh; }
+  html[data-eff="rooms"] .stage { position: sticky; top: 0; height: 100svh; padding-top: 4.5rem; }
+  html[data-eff="rooms"] .anchor { top: 33svh; }
+
+  /* ---------- MODE: flow (continuous normal flow, overlapping) ---------- */
+  html[data-eff="flow"] .scene { padding: 14svh 0; }
+  html[data-eff="flow"] .scene + .scene { margin-top: -16svh; }
+  html[data-eff="flow"] .scene:nth-of-type(1) { z-index: 1; } html[data-eff="flow"] .scene:nth-of-type(2) { z-index: 2; } html[data-eff="flow"] .scene:nth-of-type(3) { z-index: 3; }
+  html[data-eff="flow"] .anchor { top: 10svh; }
+
+  /* ---------- narrow ---------- */
+  @media (max-width: 760px) {
+    .stage { grid-template-columns: 1fr; padding-top: 5rem; }
+    .scene[data-flip] .artcol { order: 0; }
+    .frame, .tomb { width: min(100cqi, calc(70svh * var(--arn))); }
+    .text h2 { font-size: 2.6rem; }
+  }
+
+  /* ---------- reduced motion: same content, no transforms ---------- */
+  html[data-rm] .scene { --light: 1 !important; --scale: 1 !important; --t: 1 !important; --far: 0px !important; --near: 0px !important; --drift: 0px !important; }
+  html[data-rm], html[data-rm] body { transition: background-color .6s linear; }
+  html[data-rm] .hero > * { translate: none; opacity: 1; }
+  html[data-rm] .hs { opacity: 1; pointer-events: auto; }
+  html[data-rm] .hs i, html[data-rm] .intro-anim { animation: none !important; }
+
+  /* ---------- archive: the paper rises over the night ---------- */
+  .archive { position: relative; z-index: 6; margin-top: 6svh; background: var(--paper); color: var(--ink);
+    padding: 12svh clamp(1rem, 8vw, 8rem) 10svh; box-shadow: 0 -3rem 6rem rgb(0 0 0 / .45); }
+  .archive h2 { margin: 0; font: 400 clamp(2.2rem, 5vw, 3.6rem)/1 var(--display); letter-spacing: .22em; }
+  .archive .kick { margin: .6rem 0 3rem; font: italic 1.3rem var(--display); color: var(--ink-brass); }
+  .archive h3 { font: 500 .8rem/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-brass); margin: 2.4rem 0 .6rem; }
+  .archive ul { list-style: none; padding: 0; margin: 0; max-width: 52rem; }
+  .archive li button { width: 100%; display: grid; grid-template-columns: 2.4rem 1fr auto; gap: 1rem; align-items: baseline; text-align: left;
+    border: 0; border-bottom: 1px solid rgb(37 35 30 / .15); background: none; padding: .8rem 0; cursor: pointer; }
+  .archive li button:hover { background: rgb(37 35 30 / .04); }
+  .archive li b { font: 600 1rem var(--display); color: var(--ink-brass); }
+  .archive li span:last-child { font-size: .85rem; color: rgb(37 35 30 / .65); }
+  .colophon { margin-top: 5rem; padding-top: 1.4rem; border-top: 1px solid rgb(37 35 30 / .2); font-size: .85rem; color: rgb(37 35 30 / .7); }
+
+  /* ---------- codex reader (native dialog) ---------- */
+  dialog.reader { margin: 0 0 0 auto; padding: 0; border: 0; width: min(46rem, 100vw); height: 100dvh; max-height: 100dvh; max-width: 100vw;
+    background: var(--paper); color: var(--ink); box-shadow: -2rem 0 6rem rgb(0 0 0 / .5); overflow-y: auto;
+    translate: 100% 0; transition: translate .55s var(--ease), overlay .55s allow-discrete, display .55s allow-discrete; }
+  dialog.reader[open] { translate: 0 0; }
+  @starting-style { dialog.reader[open] { translate: 100% 0; } }
+  dialog.reader::backdrop { background: rgb(6 4 3 / 0); transition: background .55s, overlay .55s allow-discrete, display .55s allow-discrete; }
+  dialog.reader[open]::backdrop { background: rgb(6 4 3 / .55); }
+  @starting-style { dialog.reader[open]::backdrop { background: rgb(6 4 3 / 0); } }
+  html[data-rm] dialog.reader, html[data-rm] dialog.reader::backdrop { transition: none; }
+  .r-head { position: sticky; top: 0; display: flex; align-items: center; gap: .8rem; padding: .9rem 1.6rem; background: rgb(240 233 217 / .94);
+    backdrop-filter: blur(6px); border-bottom: 1px solid rgb(37 35 30 / .12); font: 500 .75rem/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--ink-brass); }
+  .r-head span { margin-right: auto; }
+  .r-head button { border: 1px solid rgb(37 35 30 / .25); background: none; padding: .5rem .8rem; cursor: pointer; letter-spacing: .12em; text-transform: uppercase; font-size: .7rem; color: var(--ink); }
+  .r-body { max-width: 38rem; margin: 0 auto; padding: 2.6rem 1.6rem 5rem; font-size: 1.18rem; line-height: 1.65; }
+  .r-body h1 { margin: 0 0 .3rem; font: italic 400 clamp(2.2rem, 5vw, 3rem)/1.05 var(--display); }
+  .r-body .meta { margin: 0 0 2rem; font-size: .9rem; color: rgb(37 35 30 / .65); }
+  .r-body .ph { padding: 1rem 1.2rem; border: 1px dashed rgb(122 98 54 / .6); font-size: .95rem; color: var(--ink-brass); }
+  .r-body figure { margin: 0 -1.6rem 2rem; }
+  .r-body figure img { width: 100%; display: block; }
+  .r-body figcaption { padding: .6rem 1.6rem 0; font-size: .8rem; line-height: 1.45; color: rgb(37 35 30 / .7); }
+  .r-body .audio { display: flex; align-items: center; gap: .8rem; padding: .9rem 1rem; margin: 0 0 2rem; border: 1px solid rgb(37 35 30 / .18); font-size: .9rem; }
+  .r-body .audio b { font: 600 1rem var(--display); color: var(--ink-brass); }
+  @media (max-width: 760px) { dialog.reader { width: 100vw; } }
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Exhibition">
+  <a class="brand" href="#top">OVIDIVS</a>
+  <a href="#ars">I · Ars</a><a href="#daphne">II · Daphne</a><a href="#thisbe">III · Thisbe</a><a href="#archive">Bibliotheca</a>
+</nav>
+
+<div class="proto" role="group" aria-label="Prototype controls">
+  <span>Prototype</span>
+  <button data-mode="rooms">Rooms · sticky</button>
+  <button data-mode="flow">Flow · continuous</button>
+  <button data-rm>Reduced motion</button>
+  <em id="note" hidden>Rooms → flow on phones</em>
+</div>
+
+<main id="top">
+  <header class="hero" id="hero">
+    <h1 class="intro-anim">OVIDIVS</h1>
+    <div class="rule intro-anim"></div>
+    <p class="sub intro-anim">Amor et Metamorphosis</p>
+    <p class="desc intro-anim">An exhibition in three rooms: love as an art, love as a force, love as a tragedy. Select the numbered objects in each painting to read the works.</p>
+    <div class="actions intro-anim"><a class="btn" href="#ars">Enter the exhibition</a><a class="btn ghost" href="#archive">Go to the archive</a></div>
+  </header>
+
+  <!-- I · ARS AMATORIA (noon) -->
+  <section class="scene" id="scene-ars" data-wall="#3a3024" data-zoom="1.45" style="--arn: 1.618; --ox: .27; --oy: .45; --artcols: 1.75fr">
+    <span class="anchor" id="ars"></span>
+    <div class="stage">
+      <div class="far" aria-hidden="true">AMOR</div>
+      <div class="artcol">
+        <div class="frame">
+          <div class="plane">
+            <img src="art/ars-pleading.jpg" alt="A young woman in pale robes sits on a sunlit marble bench by the sea, chin on her hand, while a man reclines along the bench toward her, holding a small tablet." />
+            <div class="shade"></div><div class="glow"></div>
+            <button class="hs" style="--x:.285; --y:.63" data-work="dear-venus" data-label="The tablet · Dear Venus"><i>I</i></button>
+            <button class="hs" style="--x:.055; --y:.665" data-work="ars-academic" data-label="The rose · [academic work]"><i>II</i></button>
+          </div>
+        </div>
+        <p class="tomb"><b>Lawrence Alma-Tadema</b>, <i>Pleading</i>, 1876. Oil on panel. Guildhall Art Gallery, London. <a href="#archive">Credit</a></p>
+      </div>
+      <div class="text">
+        <p class="num">I · MERIDIES</p>
+        <h2>Ars Amatoria</h2>
+        <p class="tag">Love as an art</p>
+        <p class="lede">[Placeholder intro: two or three sentences framing Ovid's mock-didactic handbook of seduction, written in the student's voice.]</p>
+        <p class="epi">[Latin epigraph from the student's chosen passage]</p>
+        <ol class="legend">
+          <li><button data-work="dear-venus"><b>I</b><span>The tablet<small>Dear Venus · previous project</small></span></button></li>
+          <li><button data-work="ars-academic"><b>II</b><span>The rose<small>[Academic work: allocation pending]</small></span></button></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- II · APOLLO & DAPHNE (dusk) -->
+  <section class="scene" id="scene-daphne" data-wall="#1b261e" data-zoom="1.6" data-flip style="--arn: .769; --ox: .2; --oy: .12; --artcols: 1fr">
+    <span class="anchor" id="daphne"></span>
+    <div class="stage">
+      <div class="far" aria-hidden="true">FVGA</div>
+      <div class="artcol">
+        <div class="frame">
+          <div class="plane">
+            <img src="art/daphne-waterhouse.jpg" alt="Apollo, in a rose-coloured cloak and carrying a lyre, reaches for Daphne, who turns away among laurel branches in a wooded landscape." />
+            <div class="shade"></div><div class="glow"></div>
+            <button class="hs" style="--x:.22; --y:.1" data-work="daphne-critique" data-label="The laurel · Art critique & audio guide"><i>I</i></button>
+            <button class="hs" style="--x:.76; --y:.5" data-work="daphne-academic" data-label="The lyre · [academic work]"><i>II</i></button>
+          </div>
+        </div>
+        <p class="tomb"><b>John William Waterhouse</b>, <i>Apollo and Daphne</i>, 1908. Oil on canvas. Private collection. <a href="#archive">Credit</a></p>
+      </div>
+      <div class="text">
+        <p class="num">II · VESPER</p>
+        <h2>Apollo &amp; Daphne</h2>
+        <p class="tag">Love as a force</p>
+        <p class="lede">[Placeholder intro: Metamorphoses I, Cupid's two arrows, the pursuit, the laurel.]</p>
+        <p class="epi">[Latin epigraph from the student's chosen passage]</p>
+        <ol class="legend">
+          <li><button data-work="daphne-critique"><b>I</b><span>The laurel<small>Art critique &amp; audio guide · previous project</small></span></button></li>
+          <li><button data-work="daphne-academic"><b>II</b><span>The lyre<small>[Academic work: allocation pending]</small></span></button></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- III · PYRAMUS & THISBE (night) -->
+  <section class="scene" id="scene-thisbe" data-wall="#140d12" data-zoom="2.1" style="--arn: .564; --ox: .86; --oy: .14; --artcols: .9fr">
+    <span class="anchor" id="thisbe"></span>
+    <div class="stage">
+      <div class="far" aria-hidden="true">RIMA</div>
+      <div class="artcol">
+        <div class="frame">
+          <div class="plane">
+            <img src="art/thisbe-waterhouse.jpg" alt="Thisbe, in a red patterned robe, leans against a pale tiled wall, pressing her ear to a thin crack running down it; a loom and an open doorway are behind her." />
+            <div class="shade"></div><div class="glow"></div>
+            <button class="hs" style="--x:.855; --y:.2" data-work="thisbe-academic" data-label="The crack · [academic work]"><i>I</i></button>
+            <button class="hs" style="--x:.6; --y:.765" data-work="thisbe-investigation" data-label="The thread · Investigation"><i>II</i></button>
+          </div>
+        </div>
+        <p class="tomb"><b>John William Waterhouse</b>, <i>Thisbe</i>, 1909. Oil on canvas. Private collection. <a href="#archive">Credit</a></p>
+      </div>
+      <div class="text">
+        <p class="num">III · NOX</p>
+        <h2>Pyramus &amp; Thisbe</h2>
+        <p class="tag">Love as a tragedy</p>
+        <p class="lede">[Placeholder intro: Metamorphoses IV, the wall, the midnight meeting, the mulberry.]</p>
+        <p class="epi">[Latin epigraph from the student's chosen passage]</p>
+        <ol class="legend">
+          <li><button data-work="thisbe-academic"><b>I</b><span>The crack in the wall<small>[Academic work: allocation pending]</small></span></button></li>
+          <li><button data-work="thisbe-investigation"><b>II</b><span>The thread<small>Investigative article &amp; board · previous project</small></span></button></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="archive" id="archive" aria-labelledby="arch-h">
+    <h2 id="arch-h">BIBLIOTHECA</h2>
+    <p class="kick">The archive: every work in one place</p>
+    <h3>New academic work</h3>
+    <ul>
+      <li><button data-work="ars-academic"><b>I</b><span>[Academic work: Ars Amatoria]</span><span>placeholder</span></button></li>
+      <li><button data-work="daphne-academic"><b>II</b><span>[Academic work: Metamorphoses I]</span><span>placeholder</span></button></li>
+      <li><button data-work="thisbe-academic"><b>III</b><span>[Academic work: Metamorphoses IV]</span><span>placeholder</span></button></li>
+    </ul>
+    <h3>Previous projects</h3>
+    <ul>
+      <li><button data-work="dear-venus"><b>I</b><span>Dear Venus: <i>The Roman Daily</i></span><span>article</span></button></li>
+      <li><button data-work="daphne-critique"><b>II</b><span>Art critique: the Antioch mosaic</span><span>article · audio guide</span></button></li>
+      <li><button data-work="thisbe-investigation"><b>III</b><span><i>The Babylonian Chronicle</i></span><span>article · investigation board</span></button></li>
+    </ul>
+    <h3>Creative additions</h3>
+    <ul><li><button data-work="creative"><b>✦</b><span>[Two creative additions: placement pending]</span><span>placeholder</span></button></li></ul>
+    <p class="colophon">Prototype colophon. Images: Wikimedia Commons (public domain reproductions; sources to be verified) and Princeton University Art Museum. Works Cited would follow here.</p>
+  </section>
+</main>
+
+<dialog class="reader" id="reader" aria-labelledby="r-title">
+  <div class="r-head"><span id="r-kicker"></span><button id="r-copy" type="button">Copy link</button><button id="r-close" type="button" aria-label="Close">Close ✕</button></div>
+  <article class="r-body" id="r-body"></article>
+</dialog>
+
+<!-- Work stubs. Excerpts below are the student's own submitted text, abbreviated for the prototype. -->
+<template id="w-dear-venus"><h1 id="r-title">Dear Venus</h1><p class="meta"><i>The Roman Daily</i> · Ars Amatoria · previous project</p>
+  <p>Dear Venus,</p><p>I am a young Roman living near the Forum, and there is a girl named Julia whom I would very much like to know better. I would like to seek romantic advice from you, since you are the goddess of love…</p>
+  <p class="ph">Prototype excerpt. Full article and Venus's response from the student's submission.</p></template>
+<template id="w-daphne-critique"><h1 id="r-title">The Antioch Mosaic</h1><p class="meta">Art critique &amp; audio guide · Metamorphoses I · previous project</p>
+  <figure><img src="art/mosaic.jpg" alt="A long Roman floor mosaic: two panels of zigzag patterns flank a central square in which Daphne, plants sprouting at her feet, flees from a haloed Apollo who reaches toward her." />
+    <figcaption>Roman, <i>Mosaic pavement depicting Apollo trying to assault Daphne</i>, late 3rd century CE. Stone, 190 × 592 cm. From the House of the Menander, Daphne (Antioch). Princeton University Art Museum, y1965-219. Image courtesy of the Princeton University Art Museum.</figcaption></figure>
+  <div class="audio"><b>▶</b><span>Audio guide · 2:34 · <i>recording pending confirmation</i></span></div>
+  <p>This mosaic has an interesting back story. It was originally made in Antioch (which is modern-day Turkey), and we don't know who the artist was. However, the mosaic was used to decorate the floor of the House of Menander, a wealthy Roman villa…</p>
+  <p class="ph">Prototype excerpt. Full article, audio guide and script (transcript) from the student's submission.</p></template>
+<template id="w-thisbe-investigation"><h1 id="r-title">The Babylonian Chronicle</h1><p class="meta">Investigative article &amp; investigation board · Metamorphoses IV · previous project</p>
+  <p>Pyramus and Thisbe, two young people from Babylonia, were found dead beneath a mulberry tree near Ninus' tomb. According to sources, they had planned to meet there…</p>
+  <p class="ph">Prototype excerpt. Full article, plus the investigation board (PDF) shown as a plate with a text alternative.</p></template>
+<template id="w-placeholder"><h1 id="r-title">[Academic work]</h1><p class="meta">Allocation pending · essay or translation</p>
+  <p class="ph">PLACEHOLDER. The student's essay or literary translation will be exported from Google Docs and appear here exactly as submitted.</p>
+  <p>Body text sits on paper at a comfortable measure, with headings, inline citations and Latin quotations set in italic. This paragraph exists only to show the reading texture of the codex reader at length, so the line length, leading and type size can be judged.</p></template>
+
+<script>
+(() => {
+  const html = document.documentElement;
+  const params = new URLSearchParams(location.search);
+  const narrowMQ = matchMedia('(max-width: 760px)');
+  const rmMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  let mode = params.get('mode') === 'flow' ? 'flow' : 'rooms';
+  let rm = params.has('rm') || rmMQ.matches;
+  const scenes = [...document.querySelectorAll('.scene')];
+  const hero = document.getElementById('hero');
+  const HERO_WALL = '#2f281e';
+
+  // ---------- helpers ----------
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = t => t * t * (3 - 2 * t);           // smoothstep
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(' ')})`; };
+  const walls = scenes.map(s => s.dataset.wall);
+
+  // ---------- controls ----------
+  const eff = () => (rm || narrowMQ.matches) ? 'flow' : mode;
+  function applyMode() {
+    html.dataset.eff = eff();
+    html.toggleAttribute('data-rm', rm);
+    document.querySelectorAll('.proto [data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    document.querySelector('.proto [data-rm]').setAttribute('aria-pressed', String(rm));
+    document.getElementById('note').hidden = !(mode === 'rooms' && narrowMQ.matches);
+    requestFrame();
+  }
+  document.querySelectorAll('.proto [data-mode]').forEach(b => b.addEventListener('click', () => {
+    const ratio = scrollY / (document.documentElement.scrollHeight - innerHeight);
+    mode = b.dataset.mode; applyMode();
+    scrollTo(0, ratio * (document.documentElement.scrollHeight - innerHeight));
+    const u = new URL(location); u.searchParams.set('mode', mode); try { history.replaceState(history.state, '', u); } catch {}
+  }));
+  document.querySelector('.proto [data-rm]').addEventListener('click', () => { rm = !rm; applyMode(); });
+  narrowMQ.addEventListener('change', applyMode);
+
+  // ---------- per-frame choreography (transforms + opacity only) ----------
+  let queued = false;
+  function requestFrame() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+  addEventListener('scroll', requestFrame, { passive: true });
+  addEventListener('resize', requestFrame);
+
+  function setScene(s, light, scale, t, far, near, drift, settled) {
+    const st = s.style;
+    st.setProperty('--light', light.toFixed(3)); st.setProperty('--scale', scale.toFixed(4)); st.setProperty('--t', t.toFixed(3));
+    st.setProperty('--far', far.toFixed(1) + 'px'); st.setProperty('--near', near.toFixed(1) + 'px'); st.setProperty('--drift', drift.toFixed(1) + 'px');
+    s.toggleAttribute('data-settled', settled || s.contains(document.activeElement));
+  }
+
+  function frame() {
+    queued = false;
+    const vh = innerHeight, mode = eff();
+    // hero lift
+    hero.style.setProperty('--hp', rm ? 0 : clamp(scrollY / vh).toFixed(3));
+
+    if (rm) {                                        // stepwise wall, no motion
+      let wall = HERO_WALL;
+      scenes.forEach((s, i) => { const r = s.getBoundingClientRect(); if (r.top < vh * .5) wall = walls[i]; s.toggleAttribute('data-settled', true); });
+      html.style.setProperty('--wall', wall); return;
+    }
+
+    let wall = HERO_WALL;
+    if (mode === 'rooms') {
+      scenes.forEach((s, i) => {
+        const r = s.getBoundingClientRect();
+        const p = -r.top / (r.height - vh);            // 0 = pinned start, 1 = pinned end (<0 sliding in)
+        const enter = ease(clamp((p + .5) / .75));       // lights up as it arrives, settles at p≈.25
+        const exit = ease(clamp((p - .78) / .27));       // dims to darkness before un-pinning
+        const light = enter * (1 - exit);
+        const Z = +s.dataset.zoom;
+        const t = ease(clamp((p + .3) / .55)) * (1 - exit);
+        setScene(s, light, lerp(Z, 1, enter), t, (.5 - p) * vh * .18, 0, 0, enter > .97 && exit < .2);
+        if (p > -.5) wall = mix(i ? walls[i - 1] : HERO_WALL, walls[i], enter);
+      });
+    } else {
+      // continuous: each element keyed to its own journey through the viewport
+      const mid = scrollY + vh / 2;
+      const stops = [[hero.offsetTop + hero.offsetHeight / 2, HERO_WALL]];
+      scenes.forEach((s, i) => {
+        const frameEl = s.querySelector('.frame');
+        const r = frameEl.getBoundingClientRect();
+        const travel = vh + r.height;
+        const v = (vh - r.top) / travel;                 // 0 entering bottom → 1 leaving top
+        const enter = ease(clamp((v - .03) / .42));      // detail→whole completes as painting reaches centre
+        const dim = ease(clamp((v - .74) / .24));        // recedes as the next room overlaps it
+        const light = clamp(.08 + .92 * enter - .55 * dim);
+        const Z = +s.dataset.zoom;
+        const t = ease(clamp((v - .1) / .32));
+        const far = (v - .5) * travel * .45;             // far layer lags: depth
+        const near = -(v - .5) * travel * .12;           // text slightly faster: foreground
+        const drift = (v - .5) * travel * .06;           // painting floats a touch slower than the page
+        setScene(s, light, lerp(Z, 1, enter), t, far, near, drift, enter > .97 && dim < .3);
+        const sr = s.getBoundingClientRect();
+        stops.push([scrollY + sr.top + sr.height / 2, walls[i]]);
+      });
+      for (let k = 0; k < stops.length; k++) {
+        if (mid <= stops[k][0]) { wall = k === 0 ? stops[0][1] : mix(stops[k - 1][1], stops[k][1], ease((mid - stops[k - 1][0]) / (stops[k][0] - stops[k - 1][0]))); break; }
+        wall = stops[k][1];
+      }
+    }
+    html.style.setProperty('--wall', wall);
+  }
+
+  // ---------- codex reader: native <dialog> + ?work= ----------
+  const dlg = document.getElementById('reader'), body = document.getElementById('r-body'), kicker = document.getElementById('r-kicker');
+  const SCENE_OF = { 'dear-venus': 'I · Ars Amatoria', 'ars-academic': 'I · Ars Amatoria', 'daphne-critique': 'II · Apollo & Daphne',
+    'daphne-academic': 'II · Apollo & Daphne', 'thisbe-academic': 'III · Pyramus & Thisbe', 'thisbe-investigation': 'III · Pyramus & Thisbe', 'creative': 'Creative additions' };
+  let trigger = null, pushed = false, fromPop = false;
+
+  function render(id) {
+    const tpl = document.getElementById('w-' + id) || document.getElementById('w-placeholder');
+    body.replaceChildren(tpl.content.cloneNode(true)); kicker.textContent = SCENE_OF[id] || ''; dlg.scrollTop = 0;
+  }
+  function open(id, from) {
+    render(id); trigger = from || null;
+    if (!dlg.open) dlg.showModal();
+    const u = new URL(location); u.searchParams.set('work', id);
+    try { history.pushState({ work: id }, '', u); pushed = true; } catch { pushed = false; }
+  }
+  dlg.addEventListener('close', () => {
+    if (!fromPop) {
+      if (pushed && history.state?.work) { fromPop = true; history.back(); }
+      else { const u = new URL(location); u.searchParams.delete('work'); try { history.replaceState(null, '', u); } catch {} }
+    }
+    pushed = false;
+    const id = new URL(location).searchParams.get('work');
+    (trigger || document.querySelector(`.legend [data-work="${id}"]`))?.focus({ preventScroll: true });
+  });
+  addEventListener('popstate', () => {
+    const id = new URLSearchParams(location.search).get('work');
+    if (fromPop) { fromPop = false; return; }
+    if (id) { render(id); if (!dlg.open) dlg.showModal(); }
+    else if (dlg.open) { fromPop = true; dlg.close(); fromPop = false; }
+  });
+  document.getElementById('r-close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // backdrop
+  document.getElementById('r-copy').addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy link', 1400); } catch {}
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-work]');
+    if (b && !b.closest('dialog')) open(b.dataset.work, b);
+  });
+
+  // ---------- dev helper: author hotspot coordinates ----------
+  if (params.get('debug') === 'hotspots') {
+    document.querySelectorAll('.plane').forEach(p => p.addEventListener('click', e => {
+      if (e.target.closest('.hs')) return;
+      const r = p.getBoundingClientRect();
+      console.log(`--x:${((e.clientX - r.left) / r.width).toFixed(3)}; --y:${((e.clientY - r.top) / r.height).toFixed(3)}`);
+    }));
+  }
+
+  applyMode();
+  const initial = params.get('work');
+  if (initial) { render(initial); dlg.showModal(); pushed = false; }
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,13 @@
 # Preliminary technical architecture
 **Status:** Recommended baseline; validate during design review. Not a tested scaffold.
 
+> **Revision 2 (2026-12-03), superseding the text below:**
+> - **Stack:** keep the existing Vite 8 / React 19 / TS 7 / oxlint scaffold (do not re-scaffold). Add only `motion` and `react-markdown`, plus optional dev `@playwright/test` and `@axe-core/playwright`.
+> - **Removed packages:** react-router, @base-ui/react, lucide-react, remark-gfm, vitest, Panda.
+> - **Reader:** native `<dialog>` with `?work=slug` (no SPA rewrites). Styling uses CSS Modules + tokens.
+> - **Agents:** NEVER commit; always wait for the owner. No implementation before the design spec and written plan are approved.
+> - **Full decision log:** `docs/discovery/2026-12-03-ovidius-design-review.md`
+
 ## 1. Architecture and stack
 Static React SPA using Vite and TypeScript. Data and media are version-controlled or deliberately staged static assets; a single canonical content registry supports the gallery, reader, archive and citations. No network service required at runtime other than serving the site. Avoid a framework with server requirements for this scope.
 

@@ -6,6 +6,12 @@
 
 Build a self-coded, immersive digital exhibition of three Ovid texts for an Advanced Latin Literature final project. The primary experience is a scroll-driven sequence of three interactive paintings. A conventional document archive provides direct access to the same content; the footer provides sources, artwork credits, and project information.
 
+> ## ⛔ Standing rules for every agent
+> - **NEVER commit (or push). Always wait for the owner.**
+> - **Design first, then a written plan, then implementation.** Each gate needs owner approval.
+> - The current decisions are in `docs/discovery/2026-12-03-ovidius-design-review.md` (Revision 2). They supersede conflicting text in this kit.
+> - The original assignment is in this folder: `Ovid Website Final Project.docx`, with a plain-text copy in `00-ASSIGNMENT.txt`.
+
 ### Read in this order
 
 | File | Purpose |

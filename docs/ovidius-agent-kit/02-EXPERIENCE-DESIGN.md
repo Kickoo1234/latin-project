@@ -1,6 +1,14 @@
 # Experience design & art direction
 **Status:** Proposal for brainstorming
 
+> **Revision 2 (2026-12-03), superseding the text below:**
+> - **Direction:** A, "Ab Meridie ad Noctem" (noon→dusk→night walls), with a codex (paper) reader and restrained detail-to-whole reveals.
+> - **Scroll model (§3):** still OPEN: sticky rooms vs continuous cinematic flow (see `prototypes/scroll-compare/`).
+> - **Art critique:** it covers the Princeton Antioch mosaic (y1965-219), which is shown in the critique reader. Painting choices stay provisional.
+> - **Hotspot mappings:** provisional until the essays exist.
+> - **Agents:** NEVER commit; always wait for the owner.
+> - **Full decision log:** `docs/discovery/2026-12-03-ovidius-design-review.md`
+
 ## 1. Creative direction
 Contemporary art museum / editorial anthology, not a Roman-themed dashboard. Let the artwork dominate. The interface should recede into restrained labels, thin rules, elegant typography, generous space, and minimal controls. Avoid heavy parchment textures, giant gold borders, generic SaaS cards, excess particles, or game-like locked progression.
 

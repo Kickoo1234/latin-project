@@ -1,5 +1,10 @@
 # Brainstorming agent brief
-Copy this file into the agent's context together with all other handoff files and the original assignment.
+Copy this file into the agent's context together with all other handoff files and the original assignment (`00-ASSIGNMENT.txt` / `Ovid Website Final Project.docx` in this folder).
+
+> ## ⛔ Standing rules for every agent
+> - **NEVER commit (or push). Always wait for the owner.** This overrides any skill or workflow step that says to commit.
+> - **Design first, then a written plan, then implementation.** Each gate needs owner approval. Prototypes are throwaway design aids, built only when requested.
+> - The current decisions are in `docs/discovery/2026-12-03-ovidius-design-review.md` (Revision 2). They supersede conflicting text in this kit.
 
 ## Role and task
 Act as a senior creative web designer, frontend architect and product reviewer. Help me refine a self-coded Advanced Latin Literature final project into a visually memorable interactive Ovid exhibition. This is a discovery phase; do not start implementation, install packages, generate final artwork, draft my graded essays, or deploy until I approve the direction.
@@ -29,15 +34,16 @@ Act as a senior creative web designer, frontend architect and product reviewer. 
 | Decision | Candidate default | Alternatives / input needed |
 |---|---|---|
 | Identity | OVIDIVS — Amor et Metamorphosis | Confirm title/Latin phrasing |
-| Composition | Contemporary classical art gallery | Editorial anthology, immersive exhibition, another coherent approach |
-| Painting choices | Alma-Tadema and Waterhouse candidates | Verify composition, suitable crop, source and rights; select alternatives as needed |
-| Motion | Three sticky stages, restrained crossfade | Shared sticky canvas or normal sections |
-| Hotspots | Visible numbered semantic targets + legend | Decorative object outlines if accessible |
-| Reader | Responsive route-aware overlay + canonical pages | Ordinary route navigation if simpler |
-| Academic allocation | Ars context, Daphne translation, Thisbe analysis | Student's actual excerpts and preferences |
-| Creative pair | Advertisement + crossword | Any two teacher-permitted options |
-| Styling | CSS Modules + tokens | Panda CSS if preferred |
-| Hosting | Free static deployment, likely Cloudflare | Confirm teacher permission and supported route handling |
+| Composition | **DECIDED:** Direction A "Ab Meridie ad Noctem" (noon→dusk→night gallery) + Direction B's codex (paper) reader + Direction C's restrained signature reveals | n/a |
+| Painting choices | Alma-Tadema *Pleading*, Waterhouse *Apollo and Daphne*, Waterhouse *Thisbe* (provisional) | Art critique is about the **Princeton Antioch mosaic**, shown in the critique reader rather than replacing the gallery painting |
+| Motion | **OPEN:** independent sticky "rooms" vs continuous cinematic flow, compared in `prototypes/scroll-compare/` | No scroll hijacking, minimal pinning, no extra animation deps |
+| Hotspots | Visible numbered semantic targets + legend | **Mappings stay provisional** until essays and passages exist |
+| Reader | **DECIDED:** native `<dialog>` codex reader on one page, `?work=slug` links | n/a |
+| Academic allocation | **Configurable**; default Ars context, Daphne translation, Thisbe analysis | Student supplies essays and translation later; placeholders until then |
+| Creative pair | **OPEN:** which two, and where they appear (no dedicated shelf or extra sections) | Any two teacher-permitted options |
+| Styling | **DECIDED:** CSS Modules + tokens | n/a |
+| Hosting | **DECIDED:** self-coded site approved by teacher; free static host | Host choice is open; no rewrites needed |
+| Stack | **DECIDED:** existing Vite/React/TS scaffold + `motion` + `react-markdown`; no router, no Base UI | n/a |
 | Public attribution | Minimal class/project details | Student approval for personal details and media |
 
 End your response with a concise recommended baseline and a decision log that separates approved requirements, proposed choices, unresolved inputs, and rejected ideas. Wait for approval before coding. Be willing to challenge earlier suggestions without changing the core student vision or academic requirements.

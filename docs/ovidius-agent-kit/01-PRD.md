@@ -2,6 +2,13 @@
 **Working title:** OVIDIVS — Amor et Metamorphosis
 **Version:** 0.1 (proposal) | **Due:** December 17, 2026
 
+> **Revision 2 (2026-12-03), superseding the text below:**
+> - **Hosting (§9):** the teacher has approved a self-coded site, so that risk is resolved.
+> - **Information architecture (§4):** one page plus a native `<dialog>` reader, with `?work=slug` links. There are no `/archive`, `/works/:slug` or `/sources` routes; the archive and works cited are sections of the page.
+> - **Creative additions (§5):** no "creative shelf" and no extra exhibition sections; placement is still open.
+> - **Agents:** NEVER commit; always wait for the owner. Design, then plan, then implement.
+> - **Full decision log:** `docs/discovery/2026-12-03-ovidius-design-review.md`
+
 ## 1. Product vision
 Create a digital literary exhibition that happens to contain a school project's required work, rather than a school project decorated with artwork. Visitors move through three interpretive worlds, discover documents by interacting with meaningful objects inside paintings, and can switch to a straightforward archive at any time.
 

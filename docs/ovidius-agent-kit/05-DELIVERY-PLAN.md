@@ -1,4 +1,9 @@
 # Delivery plan and release gates
+> **Revision 2 (2026-12-03):**
+> - **Agents NEVER commit; the owner commits.** The "PR decomposition" below is the owner's to execute.
+> - **Order of gates:** approved design spec, then written implementation plan, then vertical slice.
+> - **Hosting:** the teacher has approved a self-coded site.
+
 **Planning window:** December 3–17, 2026. Suggested, not a calendar commitment. Reserve time for academic work; site design is 5/50 points.
 
 | Window | Design / engineering | Academic parallel track | Gate |

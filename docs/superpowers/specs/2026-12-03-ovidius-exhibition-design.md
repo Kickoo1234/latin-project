@@ -1,0 +1,242 @@
+# OVIDIUS: Exhibition Design Spec
+**Date:** 2026-12-03 · **Status:** Design for owner review · **Due:** Thursday, December 17, 2026
+**Supersedes:** conflicting text in `docs/ovidius-agent-kit/*` and `docs/discovery/2026-12-03-ovidius-design-review.md`.
+**Authority:** the assignment (`docs/ovidius-agent-kit/00-ASSIGNMENT.txt`) governs academic requirements; this spec governs everything else.
+
+> ## ⛔ Standing rules for every agent
+> - **NEVER commit (or push). Always wait for the owner.** Where any skill or plan says "commit", stop and tell the owner what changed instead.
+> - **Design first, then a written plan, then implementation.** Each gate needs owner approval.
+> - **Never write the student's graded work** (essays, translation, obituary, advertisement). Build the presentation and use labelled placeholders.
+
+---
+
+## 1. Purpose and audience
+- **What it is:** a self-coded, single-page digital exhibition for an Advanced Latin Literature final project (50 points). The teacher has approved a self-coded site.
+- **Primary user:** the grader. They must find every rubric item quickly and read comfortably.
+- **Secondary users:** classmates and other visitors.
+- **Experience:** three paintings in a continuous, choreographed scroll. Numbered objects in each painting open the works in a paper "codex" reader. A plain archive, *Bibliotheca*, lists everything, and *Fontes* holds the MLA works cited.
+
+## 2. Requirements traceability (assignment → site)
+| Rubric item | Pts | Work id | Where |
+|---|---:|---|---|
+| Literary translation, 35–45 lines | 10 | `literary-translation` | Allocated scene hotspot (default Daphne) + Bibliotheca |
+| Context essay, 350–450 words | 10 | `context-essay` | Allocated scene hotspot (default Ars) + Bibliotheca |
+| Rhetorical analysis, 350–450 words, ≥3 Latin quotes | 10 | `rhetorical-analysis` | Allocated scene hotspot (default Thisbe) + Bibliotheca |
+| Creative addition 1: **Obituary** | 5 | `obituary` | Bibliotheca "Creative additions" + nav link |
+| Creative addition 2: **Advertisement** | 5 | `advertisement` | Bibliotheca "Creative additions" + nav link |
+| Previous: Dear Venus article | ~1.7 | `dear-venus` | Ars hotspot + Bibliotheca |
+| Previous: art critique article **and** recording | ~1.7 | `art-critique` (parts: `article`, `audio`) | Daphne hotspot + Bibliotheca, with the recording as its own row |
+| Previous: investigative article **and** investigation map | ~1.7 | `babylonian-chronicle` (parts: `article`, `board`) | Thisbe hotspot + Bibliotheca, with the board as its own row |
+| Web design: nav bar, function, visual appeal, relevant images, MLA for all images/material | 5 | n/a | Nav, gallery, tombstone credits, *Fontes* |
+
+The per-item points for previous projects are an even split of 5 and are not given by the assignment. The essays and translation are also submitted as Google Docs on MySMES; the site does not replace that. The three academic works must be on three different texts. The allocation config (§6.3) enforces this as a one-to-one mapping.
+
+## 3. Identity
+- **Title:** `OVIDIUS`, subtitle *Amor et Metamorphosis*. Latin is spelled with U, not V ("no need to use the v's for u's"), and this applies to every label.
+- **Hero copy:** "An exhibition in three rooms: love as an art, love as a force, love as a tragedy. Select the numbered objects in each painting to read the works."
+- **Scene kickers (time of day):** I · MERIDIES, II · VESPER, III · NOX.
+- **Far-layer keywords:** AMOR, FUGA, RIMA.
+- **Section names:** Latin with English subtitles: *Bibliotheca · The archive*, *Fontes · Works cited*.
+
+## 4. Visual system: Direction A, *Ab Meridie ad Noctem*
+The scroll is one day. The wall colour drifts continuously from noon through dusk to night, then a paper library rises over the night.
+
+### 4.1 Tokens
+| Token | Value | Use |
+|---|---|---|
+| `--wall-hero` | `#2f281e` | Hero wall |
+| `--wall-ars` | `#3a3024` | Scene I (noon) |
+| `--wall-daphne` | `#1b261e` | Scene II (dusk, laurel) |
+| `--wall-thisbe` | `#140d12` | Scene III (night, mulberry) |
+| `--marble` | `#e9dfc9` | Text on walls |
+| `--marble-dim` | `rgb(233 223 201 / .68)` | Secondary text on walls |
+| `--brass` | `#b69a64` | Numerals, rules, hotspot rings, kickers on walls |
+| `--paper` | `#f0e9d9` | Reader, Bibliotheca, Fontes |
+| `--ink` | `#25231e` | Text on paper |
+| `--ink-brass` | `#7a6236` | Kickers and numerals on paper |
+
+**Contrast:** all text must meet WCAG AA against its actual background. Brass is used on walls only; on paper, use `--ink-brass`.
+
+### 4.2 Typography
+- **Display:** Cormorant Garamond (400, 500, italic 400).
+- **Body:** EB Garamond (400, 500, italic 400).
+- **Hosting:** self-hosted via `@fontsource/*` packages, which include Latin Extended so macrons render (ā ē ī ō ū). No other families.
+- **Hierarchy:**
+  - Hero title: inscriptional capitals at clamp(3.2rem, 11vw, 9rem), letter-spacing .34em.
+  - Scene titles: Cormorant 400, clamp(2.4rem, 4.6vw, 4.2rem).
+  - Taglines: Cormorant italic.
+  - Body text: 1.125rem/1.55 on walls, 1.18rem/1.65 in the reader.
+
+### 4.3 Composition
+- **Page order:** Nav (fixed) → Hero → Scene I → Scene II → Scene III → Bibliotheca (paper, rises over the night) → Fontes → Colophon.
+- **Scene layout:** a two-column stage, art and text. Scene II is flipped (text on the left).
+- **Frame size:** each painting sits in a frame whose aspect ratio equals the image's. Frame width = `min(column width, maxHeight × aspect)`, where maxHeight is `74svh` for landscape and `86svh` for portrait.
+- **Tombstone label** under each painting: artist (bold), *title*, date, collection, and a "Credit" link to *Fontes*.
+- **Narrow layout:** below 760px the stage becomes one column (painting, then text), never flipped.
+
+## 5. Scroll choreography: **continuous cinematic flow** (approved)
+- **No pinning, no scroll hijacking, no snapping.** Normal document flow at every width. Scenes overlap: each scene after the first has `margin-top: -16svh` and a higher `z-index`, so the incoming room rises over the receding one.
+- **Progress input:** `v` = the painting frame's journey through the viewport (Motion `useScroll({ target: frame, offset: ['start end', 'end start'] })`). 0 means its top edge is entering at the bottom of the viewport; 1 means its bottom edge is leaving at the top.
+- **Scene frame function** (pure, unit-tested), with `ss` = smoothstep and `clamp` to [0, 1]:
+  ```
+  enter   = ss((v − 0.03) / 0.42)
+  dim     = ss((v − 0.74) / 0.24)
+  scale   = lerp(zoom, 1, enter)                 // detail → whole, origin = scene.origin
+  light   = clamp(0.08 + 0.92·enter − 0.55·dim)  // shade opacity = 0.9·(1 − light); glow = 0.55·light
+  textT   = ss((v − 0.10) / 0.32)                // drives staggered text reveal
+  farVh   = (v − 0.5)·80   nearVh = −(v − 0.5)·20   driftVh = (v − 0.5)·10
+  settled = enter > 0.97 && dim < 0.3
+  ```
+- **Staggered text:** each text child *i* gets `k = clamp(textT·2.6 − i·0.32)`, giving opacity `k` and `translateY((1 − k)·22px)`. This is done in CSS from a single `--t` variable.
+- **Ambient wall:** stops are taken from every element with `data-wall` (the hero and three scenes), positioned at each element's vertical centre. `--wall` = smoothstep interpolation between the stops that bracket the viewport's middle. It is applied to `html`/`body` background on scroll via a Motion value event, not React state.
+- **Hero:** `p = clamp(scrollY / innerHeight)`. Content lifts `−18vh·p` and fades with `opacity = clamp(1 − 1.3p)`. On load, a CSS entrance fades the hero up with a stagger.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): all scene values are held at rest (scale 1, light 1, textT 1, offsets 0, settled true), the hero is static, and the entrance animation and pulse are off. The wall colour still follows scroll: it is colour, not movement. Content and layout are identical.
+- **Performance:** only `transform`, `opacity` and one background colour change per frame. No per-frame React renders. `settled` flips are the only state updates.
+
+### 5.1 Scene data (provisional; mappings are final only when the essays exist)
+| | Scene I | Scene II | Scene III |
+|---|---|---|---|
+| id | `ars-amatoria` | `apollo-daphne` | `pyramus-thisbe` |
+| Title / tagline | Ars Amatoria / *Love as an art* | Apollo & Daphne / *Love as a force* | Pyramus & Thisbe / *Love as a tragedy* |
+| Text label | Ars Amatoria | Metamorphoses I | Metamorphoses IV |
+| Painting | Lawrence Alma-Tadema, *Pleading*, 1876, Guildhall Art Gallery, London | John William Waterhouse, *Apollo and Daphne*, 1908, private collection | John William Waterhouse, *Thisbe*, 1909, private collection |
+| File / px | `public/art/pleading.jpg` 1000×618 | `public/art/apollo-daphne.jpg` 937×1219 | `public/art/thisbe.jpg` 1692×3000 |
+| Alt text | A young woman in pale robes sits on a sunlit marble bench by the sea, chin in her hand and flowers in her lap; a man in a blue head-cloth reclines along the bench and reaches toward her. | Apollo, in a rose-coloured cloak and carrying a lyre, reaches for Daphne, who turns away among laurel branches in a wooded landscape. | Thisbe, in a red patterned robe, leans against a pale tiled wall and presses her ear to a thin crack in it; a loom and an open doorway are behind her. |
+| Zoom / origin | 1.3 / (.27, .45), the faces | 1.35 / (.20, .12), Daphne's hand in the laurel | 2.0 / (.86, .14), **the crack in the wall** (signature) |
+| Hotspot I | The pleading hand (.28, .64) → `dear-venus` | The laurel (.22, .10) → `art-critique` | The crack in the wall (.855, .20) → academic slot |
+| Hotspot II | The fallen rose (.055, .665) → academic slot | The lyre (.76, .50) → academic slot | The ball of thread (.60, .765) → `babylonian-chronicle` |
+| Layout | landscape, text right | portrait, **flipped**, text left | portrait, text right |
+
+- **Zoom caps** are set by source resolution. Seek higher-resolution files for *Pleading* and *Apollo and Daphne*; if found, raise the caps to ~1.5.
+- **Intro and epigraph:** each scene's intro text and Latin epigraph are student-supplied. Until then they are labelled placeholders, and the epigraph is hidden while it is `null`.
+
+## 6. Hotspots, legend and reader
+### 6.1 Hotspot contract
+- **Element:** a `<button>` positioned at normalised `(x, y)` on the plane. The plane is the same box the image fills, so markers can never drift from the art. The hit area is 44×44px; the visible part is a 32px brass ring with a Roman numeral.
+- **Accessible name:** `"<numeral>: <object>, <work title>"`.
+- **States:**
+  - Hidden and non-interactive until the scene is `settled`, or while focus is inside the scene (`:focus-within`).
+  - On settling, they fade in (0.5s) with one pulse.
+  - Hover or focus shows a label tag "object · work title" and fills the ring with brass.
+- **Activation:** opens the reader. The legend (an ordered list under the text, always visible) holds the same buttons in normal flow and is the primary affordance on touch.
+- **Image failure:** the plane shows a fallback panel with the painting title. The legend still works.
+
+### 6.2 Codex reader
+- **Element:** a native `<dialog>` opened with `showModal()`. Paper background.
+  - Desktop: a 46rem-wide sheet that slides in from the right while the dimmed gallery stays visible.
+  - Below 760px: full-screen.
+  - Enter and exit use CSS `@starting-style` + `transition-behavior: allow-discrete`, disabled under reduced motion.
+- **URL contract:** `?work=<id>` plus an optional `&part=<partId>`.
+  - **Open:** `pushState({ ovidWork: id })`.
+  - **Close** (✕, Esc or backdrop click): if the current history entry was pushed by the site, call `history.back()`; otherwise `replaceState` to strip the params.
+  - **Back:** while open, Back closes the reader (popstate syncs it).
+  - **Deep link / refresh:** opens the reader over the gallery.
+  - **Unknown id:** the params are silently stripped.
+  - **`part`:** scrolls the reader to the element `#part-<partId>`.
+- **Focus:** on close, focus returns to the triggering element. On a direct load, it goes to that work's legend button if there is one, otherwise the `#top` landmark. Audio pauses on close.
+- **Header:** sticky, with the kicker (scene numeral · text, or "Creative addition"), a "Copy link" button and "Close ✕".
+- **Article:** `h1` title (the dialog's label), a meta line (kind · text), then the blocks in order. Placeholder works show a dashed "Placeholder" notice.
+- **Block types:**
+  - `markdown`: rendered with `react-markdown`, raw HTML not rendered. Optional `verse` mode keeps line breaks (`white-space: pre-line`) for the translation.
+  - `figure`: image, alt text, caption with credit.
+  - `audio`: native `<audio controls preload="none">`, never autoplay, plus a download link.
+  - `download`: a plain link.
+
+### 6.3 Content model
+| Work id | Category | Title | Kind label | Blocks |
+|---|---|---|---|---|
+| `context-essay` | academic | Context Essay | Context essay | markdown (placeholder) |
+| `literary-translation` | academic | Literary Translation | Literary translation | markdown, verse (placeholder) |
+| `rhetorical-analysis` | academic | Rhetorical Analysis Essay | Rhetorical analysis | markdown (placeholder) |
+| `dear-venus` | previous | Dear Venus | Advice column · *The Roman Daily* | markdown (verbatim from the submission) |
+| `art-critique` | previous | Art Critique & Audio Guide | Art critique article and audio guide | figure (full pavement) · figure (figured-panel detail) · markdown article `#part-article` · audio `#part-audio` · markdown transcript (the student's script) |
+| `babylonian-chronicle` | previous | The Babylonian Chronicle | Investigative article and investigation board | markdown article `#part-article` · figure board `#part-board` · markdown board text (text alternative) · download (PDF) |
+| `obituary` | creative | Obituary | Creative addition · obituary | markdown (placeholder) |
+| `advertisement` | creative | Advertisement | Creative addition · advertisement | markdown (placeholder) |
+
+- **Allocation (configurable):** `academicAllocation: Record<SceneId, AcademicKind>`, default `{ ars-amatoria: context-essay, apollo-daphne: literary-translation, pyramus-thisbe: rhetorical-analysis }`. Each academic work's text label and its hotspot come from this map. Swapping two values reallocates the works with no other change.
+- **Bodies:** `src/content/works/<name>.md`, loaded with Vite `import.meta.glob(..., { query: '?raw', eager: true })`. Placeholders contain the token `[PLACEHOLDER]`.
+- **Sources:** `{ id, group: texts | artworks | research | media, mla, url?, status: verified | needs-verification | needs-info }`. *Fontes* shows `needs-*` entries with a visible flag. Known `needs-info` items:
+  - the Latin text edition used in class;
+  - the two images embedded in the investigation board (the veil engraving and the animal-tracks photo).
+- **Original files** stay in `src/content/assets/**` and are never imported. Served copies live in `public/art` and `public/media`.
+- **Asset paths:** content data refers to served files with **relative** paths (`art/thisbe.jpg`, not `/art/thisbe.jpg`), so the site works at a host's root or under a subpath. All page state lives in the query string, so relative paths always resolve against the site root.
+
+## 7. Bibliotheca, Fontes, Colophon, Nav
+- **Bibliotheca:** a paper panel with a dark shadow rising over the night (`margin-top: 6svh`, top shadow). Three groups (New academic work · Previous projects · Creative additions, with `id="creative"`). Each row is a button that opens the work, showing a numeral (scene numeral; ✦ for creative), the title, the text and the kind. Works with parts get sub-buttons ("Article", "Audio guide", "Investigation board") that open with `part`.
+- **Fontes:** sources grouped (Primary texts · Artworks & images · Research · Media). MLA text marks titles with `*asterisks*`, rendered as italics by a tiny formatter; nothing else is parsed, so underscores in URLs stay intact. URLs stay plain text, as in MLA.
+- **Colophon:** "Advanced Latin Literature · December 2026", font credits, image credit lines, and a back-to-top link. No student name or other personal details until the owner approves them.
+- **Nav:** fixed, with a gradient from the wall colour.
+  - Links: OVIDIUS (→ `#top`) · I Ars · II Daphne · III Thisbe · Bibliotheca · Creative · Fontes.
+  - Below 760px: OVIDIUS plus a "Menu" button that opens a native `popover` with the same links.
+  - Each scene anchor sits 10svh inside its section, so anchor jumps land with the painting framed.
+  - Smooth anchor scrolling, except under reduced motion.
+
+## 8. Architecture
+**Stack:** existing Vite 8 / React 19.3 / TypeScript 7 / oxlint scaffold.
+- **Runtime dependencies added:** `motion` (14.x; scroll-linked values) · `react-markdown` (10.x) · `@fontsource/eb-garamond` · `@fontsource/cormorant-garamond` (font files only).
+- **Dev dependencies added:** `@playwright/test` · `@axe-core/playwright`.
+- **Unit tests:** Node's built-in runner (`node --test`, native TypeScript stripping). No Vitest.
+- **Not used:** router · Base UI · icons · CSS framework · global state.
+
+| Unit | Responsibility | Depends on |
+|---|---|---|
+| `src/lib/motion-math.ts` | `clamp`, `smoothstep`, `lerp`, `sceneFrame(v, zoom)`, `heroFrame(p)`, `REST_FRAME` (pure) | n/a |
+| `src/lib/wall.ts` | `hexToRgb`, `mixColor`, `wallAt(y, stops)` (pure) | motion-math |
+| `src/lib/work-url.ts` | `readWorkLocation`, `hrefWithWork`, `hrefWithoutWork` (pure) | n/a |
+| `src/content/types.ts`, `sources.ts`, `allocation.ts`, `works.ts`, `scenes.ts` | Typed registry (pure data and lookups) | lib types |
+| `src/content/bodies.ts` | Vite glob of Markdown bodies | Vite |
+| `src/gallery/*` | `Scene`, `ArtPlane`, `Legend`, `useSceneMotion`, `useAmbientWall` | motion, content |
+| `src/reader/*` | `ReaderDialog`, `WorkBody`, `useWorkParam` | react-markdown, content, work-url |
+| `src/sections/*` | `Nav`, `Hero`, `Bibliotheca`, `Fontes`, `Colophon` | content |
+| `src/App.tsx` | Composes the page, owns the reader state and the focus-return trigger | everything above |
+| `scripts/check-release.ts` | Fails while any work is a placeholder, any body contains `[PLACEHOLDER]`, or any source is `needs-*` | content |
+
+**Error handling:**
+- An unknown `?work` is stripped.
+- A missing body or asset fails the integrity unit test, not the runtime.
+- An image `onError` shows the fallback panel.
+- An audio failure leaves the download link visible.
+- A JS failure in motion code must never hide content: rest values are the CSS defaults.
+
+## 9. Testing
+- **Unit** (`npm run test:unit`, `node --test`):
+  - motion-math, wall and work-url functions.
+  - **Content integrity:**
+    - all 8 work ids are present;
+    - every hotspot references an existing work, and coordinates are in [0, 1];
+    - the allocation is one-to-one;
+    - every markdown body file and every public asset exists;
+    - every `sourceId` resolves;
+    - each part id matches a block id.
+- **E2E** (`npm run test:e2e`, Playwright against `vite preview`; Chromium desktop, WebKit desktop, WebKit iPhone):
+  - Deep link opens the reader; Esc closes it and strips the URL; Back closes it; an unknown id is ignored; `part` scrolls to the block.
+  - Each hotspot (once settled) and each legend button opens the right work; focus returns after close.
+  - Bibliotheca lists all 8 works plus the "Audio guide" and "Investigation board" rows; the audio has controls and is paused.
+  - Reduced motion: all hotspots are visible and usable without scroll animation.
+  - axe finds no serious or critical violations on the page or in the open reader.
+- **Release gate** (`npm run check:release`): expected to fail until all student content and source details are supplied.
+- **Manual checklist:** a real phone, 320px width, 200% zoom, a keyboard-only pass, hotspot alignment on resize, and a renamed image to check the fallback.
+
+## 10. Out of scope for this spec
+- **Deployment:** the host is not chosen yet; this needs a short follow-up plan.
+- **Content not built here:**
+  - writing the academic or creative works;
+  - finding higher-resolution painting sources (an owner and research task);
+  - a print stylesheet.
+- **Effects not built here:**
+  - parallel Latin/English;
+  - decorative SVG object outlines;
+  - an active-scene underline in the nav.
+
+## 11. Open inputs (owner)
+1. The three academic works, their exact passages, and any allocation change.
+2. The obituary and advertisement content (the student's own work), including the subject of the obituary.
+3. Scene intros and Latin epigraphs.
+4. MLA details:
+   - the Latin edition used;
+   - the two images on the investigation board;
+   - a check of the drafted painting citations.
+5. Higher-resolution sources for *Pleading* and *Apollo and Daphne*, if available.
+6. Approved public personal details (name, class) for the colophon.
+7. Hosting choice.
