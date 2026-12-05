@@ -1,5 +1,15 @@
 # React + TypeScript + Vite
 
+## Site password (Vercel)
+
+On Vercel, `middleware.ts` checks a password before it sends any page or file. Visitors see a password page, and the right password sets a cookie that lasts 30 days.
+
+- Set `SITE_PASSWORD` in Vercel → Project → Settings → Environment Variables, for Production and Preview. See `.env.example`. If it is unset, the deployed site stays closed.
+- Changing `SITE_PASSWORD` signs everyone out.
+- `npm run dev` and `npm run preview` do not run the middleware. To try it locally, copy `.env.example` to `.env.local`, fill it in, and run `vercel dev`.
+- Real `.env*` files are git-ignored. Never commit a password.
+
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

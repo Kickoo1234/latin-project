@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Environment (real secrets; .env.example is the committed template)
+.env
+.env.*
+!.env.example
+.vercel
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
