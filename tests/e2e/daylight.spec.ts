@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { centreOn, cssVar, daySpan, scrollToEndOfDay, scrollToY } from './helpers.ts';
+import { centreOn, cssVar, daySpan, pngPixels, scrollToEndOfDay, scrollToY, twoFrames } from './helpers.ts';
 
 test('the day follows scroll: noon over the cover, dusk with Room II centred, night at the end of Room III', async ({ page }) => {
   await page.goto('/');
@@ -62,10 +62,11 @@ test('the wall paints real night pixels at the end of the day', async ({ page })
   await scrollToEndOfDay(page);
   await expect.poll(() => cssVar(page, '--day')).toBe('1');
   const vp = page.viewportSize()!;
-  // Bare wall: the strip just above the viewport's bottom edge is Room III's empty bottom padding (no plate, painting
-  // or text), and the colonnade mask has faded the stripes out there.
+  // Bare wall: the strip just above the viewport's bottom edge is Room III's empty bottom padding (no placard, painting
+  // or text). Since Part 4 the stripes reach the whole screen, so the night stripes are part of the strip.
   const clip = { x: 0, y: Math.round(vp.height * 0.9), width: vp.width, height: Math.round(vp.height * 0.06) };
-  const png = (await page.screenshot({ clip })).toString('base64');
+  // The scroll guide's line, labels and hour are not wall: they are left out of the picture.
+  const png = (await page.screenshot({ clip, style: '[data-guide] { visibility: hidden !important; }' })).toString('base64');
   const probe = await page.context().newPage();
   const px = await probe.evaluate(async (data) => {
     const img = new Image();
@@ -87,10 +88,12 @@ test('the wall paints real night pixels at the end of the day', async ({ page })
     return { mean, max, n };
   }, png);
   await probe.close();
-  // --wall-night is #0f0a0e = (15, 10, 14). Measured on this strip in all three projects: mean (19-21, 15-17, 20-23),
-  // brightest pixel (28-29, 26-27, 35-38) (the night stripes' tails, screened over the wall). The bounds: the mean
-  // within 12 of the night wall, upward only; no pixel more than 30 above it. A wall that stopped painting shows the
-  // noon canvas, (200, 186, 158), and fails both; so would the dusk wall, (70, 38, 22).
+  // --wall-night is #0f0a0e = (15, 10, 14). Measured on this strip in all three projects, with the night stripes
+  // screened over the wall: mean (19-20, 15-16, 20-22), brightest pixel (29, 26-27, 36-38). Before Part 4 (the stripes
+  // masked out toward the bottom) it read mean (19-21, 15-17, 20-23), brightest (28-29, 26-27, 35-38): the same, since
+  // this strip sat above the old mask's fade. The bounds: the mean within 12 of the night wall, upward only; no pixel
+  // more than 30 above it. A wall that stopped painting shows the noon canvas, (200, 186, 158), and fails both; so
+  // would the dusk wall, (70, 38, 22).
   const night = [15, 10, 14];
   px.mean.forEach((v, c) => {
     expect(v, `mean channel ${c}`).toBeGreaterThanOrEqual(night[c] - 1);
@@ -120,4 +123,52 @@ test.describe('reduced motion', () => {
     expect(await cssVar(page, '--col-skew')).toBe('16deg');
     expect(await cssVar(page, '--col-y')).toBe('20%');
   });
+});
+
+test('right under the cover the stripes already show: nothing fades in between the cover and Room I', async ({ page }) => {
+  await page.goto('/');
+  const vp = page.viewportSize()!;
+  const coverBottom = await page.locator('header').evaluate((h) => h.getBoundingClientRect().bottom + window.scrollY);
+  // The cover's bottom edge at the middle of the screen: still noon.
+  await scrollToY(page, Math.round(coverBottom - vp.height / 2));
+  await expect.poll(() => cssVar(page, '--day')).toBe('0');
+  await twoFrames(page);
+  // A 12px strip of bare wall just under the cover's edge (Room I's empty top padding).
+  const png = await page.screenshot({ clip: { x: 0, y: Math.round(vp.height / 2) + 4, width: vp.width, height: 12 } });
+  const { width, height, data } = await pngPixels(page, png);
+  const columns: number[] = [];
+  for (let x = 0; x < width; x++) {
+    let sum = 0;
+    for (let y = 0; y < height; y++) {
+      const i = (y * width + x) * 4;
+      sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    }
+    columns.push(sum / height);
+  }
+  // The noon stripes (white, screened at 0.4) lift the wall by about 28 luma. A plain wall varies by at most the far
+  // word's 6% ink (about 11). Before Part 4 the noon stripes began halfway down the screen, behind a soft fade.
+  expect(Math.max(...columns) - Math.min(...columns)).toBeGreaterThan(16);
+});
+
+test('the nav ends in a straight edge: solid to its bottom, the paper untouched right under it', async ({ page }) => {
+  await page.goto('/');
+  const navBottom = await page.locator('nav[data-nav]').evaluate((n) => n.getBoundingClientRect().bottom);
+  const paperTop = await page.locator('#bibliotheca').evaluate((s) => s.getBoundingClientRect().top + window.scrollY);
+  // The archive's top edge at the top of the screen: its empty top padding lies under and just below the nav.
+  await scrollToY(page, Math.round(paperTop));
+  await expect.poll(() => cssVar(page, '--nav-bg')).toBe('15 10 14');
+  await twoFrames(page);
+  // The left half only: on phones the Menu button's border sits near the bar's bottom on the right.
+  const width = Math.round(page.viewportSize()!.width * 0.5);
+  const strip = async (y: number) => {
+    const { data } = await pngPixels(page, await page.screenshot({ clip: { x: 0, y, width, height: 4 } }));
+    const out: number[][] = [];
+    for (let i = 0; i < data.length; i += 4) out.push([data[i], data[i + 1], data[i + 2]]);
+    return out;
+  };
+  const near = (px: number[], want: number[]) => px.every((v, c) => Math.abs(v - want[c]) <= 3);
+  // The bar's last rows are its backdrop, the night wall (no fade into the page)...
+  expect((await strip(Math.floor(navBottom) - 6)).every((px) => near(px, [15, 10, 14]))).toBe(true);
+  // ...and the paper just under its edge is untouched (the brass hairline is the 1px row between them).
+  expect((await strip(Math.ceil(navBottom) + 2)).every((px) => near(px, [240, 233, 217]))).toBe(true);
 });

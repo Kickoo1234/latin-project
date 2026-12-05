@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { alphaOver, contrastRatio, type Rgb } from '../../src/lib/colour.ts';
 import { AA, TEXT_FLOOR, TONES } from '../../src/lib/daylight.ts';
-import { centreOn, cssVar, scrollToEndOfDay } from './helpers.ts';
+import { centreOn, cssVar, scrollToEndOfDay, twoFrames } from './helpers.ts';
 
 test('each painting sits in an 8px moulding', async ({ page }) => {
   await page.goto('/');
@@ -74,8 +74,8 @@ test('by day and at dusk nothing tints the canvas', async ({ page }) => {
     // The layers have pointer-events: none (elementsFromPoint would skip them) and masks, so compare pixels:
     // the canvas (inset 2px from the frame) must look identical with every daylight layer hidden.
     const frame = (await page.locator(`#scene-${scene} [data-frame]`).boundingBox())!;
-    // Below the nav and its fading backdrop (a tall frame can sit under them; they are not the light, and WebKit
-    // repaints them between screenshots).
+    // Below the nav (a tall frame can sit under it; it is not the light, and WebKit repaints it between
+    // screenshots).
     const top = Math.max(frame.y + 2, (await page.locator('[data-nav]').boundingBox())!.height + 60);
     const clip = { x: frame.x + 2, y: top, width: frame.width - 4, height: frame.y + frame.height - 2 - top };
     const raf = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -213,6 +213,55 @@ test('the cast shadow swings with the light', async ({ page }) => {
   expect(dusk).not.toBe(noon);
 });
 
+test('a placard\'s shadow moves with the light', async ({ page }) => {
+  await page.goto('/');
+  const shadowOf = (scene: string) =>
+    page.locator(`#scene-${scene} p[data-placard]`).evaluate((el) => getComputedStyle(el, '::after').transform);
+  await centreOn(page, '#scene-ars-amatoria');
+  await twoFrames(page);
+  const early = await shadowOf('ars-amatoria');
+  await centreOn(page, '#scene-apollo-daphne');
+  await expect.poll(async () => Number(await cssVar(page, '--day'))).toBeCloseTo(0.5, 2);
+  await twoFrames(page);
+  expect(await shadowOf('ars-amatoria')).not.toBe(early);
+});
+
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 800, height: 700 },
+]) {
+  test(`the placards' shadows never fall on a painting at ${size.width}px, by day or at dusk`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    for (const scene of ['ars-amatoria', 'apollo-daphne']) {
+      await centreOn(page, `#scene-${scene}`);
+      // Once the room settles its hotspots fade in and pulse once (0.5s and 1.6s, over the canvas): wait them out, or two
+      // screenshots of the same page differ.
+      await expect(page.locator(`#scene-${scene}`)).toHaveAttribute('data-settled', '');
+      await page.locator(`#scene-${scene}`).evaluate(async (el) => {
+        const running = () =>
+          el.getAnimations({ subtree: true }).filter((a) => a.playState !== 'finished' && a.effect?.getComputedTiming().iterations !== Infinity);
+        for (let left = running(); left.length > 0; left = running()) await Promise.all(left.map((a) => a.finished.catch(() => undefined)));
+      });
+      await expect.poll(() => cssVar(page, '--lamp')).toBe('0');
+      const img = page.locator(`#scene-${scene} [data-frame] img`);
+      await img.evaluate((el) => (el as HTMLImageElement).decode());
+      const frame = (await page.locator(`#scene-${scene} [data-frame]`).boundingBox())!;
+      const top = Math.max(frame.y + 2, (await page.locator('[data-nav]').boundingBox())!.height + 60);
+      const clip = { x: frame.x + 2, y: top, width: frame.width - 4, height: Math.min(frame.y + frame.height - 2, size.height) - top };
+      await twoFrames(page);
+      const lit = await page.screenshot({ clip });
+      const hide = await page.addStyleTag({ content: '[data-placard]::after { visibility: hidden !important; }' });
+      await twoFrames(page);
+      const bare = await page.screenshot({ clip });
+      await hide.evaluate((el) => (el as Element).remove());
+      if (Buffer.compare(lit, bare) !== 0) {
+        expect(await maxChannelDifference(page, lit, bare), `${scene}: a placard's shadow reaches the canvas`).toBeLessThanOrEqual(RESAMPLING_NOISE);
+      }
+    }
+  });
+}
+
 /**
  * Every pixel painted behind a room's credit line (text hidden), so what the words actually sit on is
  * measured: wall, stripes and the painting's cast shadow together. The credit text must keep AA on all of it.
@@ -256,30 +305,29 @@ async function readPixels(page: Page, target: Locator): Promise<Rgb[]> {
   return out;
 }
 
-const worstContrast = (tone: 'day' | 'night', pixels: Rgb[]) => {
+const worstContrast = (tone: 'day' | 'night', plain: boolean, pixels: Rgb[]) => {
   const { fg, dim } = TONES[tone];
-  return Math.min(...pixels.map((px) => contrastRatio(alphaOver(fg, dim, px), px)));
+  return Math.min(...pixels.map((px) => contrastRatio(plain ? fg : alphaOver(fg, dim, px), px)));
 };
 
-const CREDIT_ROOMS = [
-  { scene: 'ars-amatoria', tone: 'day' },
-  { scene: 'apollo-daphne', tone: 'night' },
-  { scene: 'pyramus-thisbe', tone: 'night' },
-] as const;
+const CREDIT_ROOMS = [{ scene: 'ars-amatoria' }, { scene: 'apollo-daphne' }, { scene: 'pyramus-thisbe' }] as const;
 
 for (const size of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
   for (const reduced of [true, false]) {
-    test(`the credit line keeps AA on the wall and shadow behind it at ${size.width}px, ${reduced ? 'reduced motion' : 'real geometry'}`, async ({ page }) => {
+    test(`the credit line keeps AA on its placard at ${size.width}px, ${reduced ? 'reduced motion' : 'real geometry'}`, async ({ page }) => {
       await page.setViewportSize(size);
       if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/');
-      for (const { scene, tone } of CREDIT_ROOMS) {
+      for (const { scene } of CREDIT_ROOMS) {
         const pixels = await pixelsBehindCredit(page, scene, !reduced);
+        const { tone, plain } = await page
+          .locator(`#scene-${scene}`)
+          .evaluate((el) => ({ tone: el.getAttribute('data-tone') as 'day' | 'night', plain: el.hasAttribute('data-plain') }));
         expect(pixels.length).toBeGreaterThan(50);
-        expect(worstContrast(tone, pixels), `${scene} credit contrast`).toBeGreaterThanOrEqual(AA);
+        expect(worstContrast(tone, plain, pixels), `${scene} credit contrast`).toBeGreaterThanOrEqual(AA);
       }
     });
   }

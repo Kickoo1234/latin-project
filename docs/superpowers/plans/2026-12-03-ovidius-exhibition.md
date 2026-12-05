@@ -7416,6 +7416,12 @@ List the changed files and stop. The owner commits.
 
 ### Task 26: The scroll guide replaces the day dial
 
+> **Amendments (2026-12-04, from execution; see the SDD ledger):**
+> - **Per-element paper switch.** Each stop, the hour and the line take `data-paper` from their own centre against the Bibliotheca's top edge.
+> - **Phones.** The line and marker sit in the gutter, right of every placard face.
+> - **Soft glow behind each label and the hour (owner's choice; replaces the backing box).** It is wide and very soft, with no visible corners, in the wall colour (paper colour over the paper). It crossfades pre-blurred noon/dusk/night layers with `--wall-dusk-o`/`--wall-night-o`, so no filter repaints per frame. The text box sits on its solid core, and the AA test (4.5, unchanged) passes.
+
+
 **Files:**
 - Create: `src/lib/guide.ts` (pure maths)
 - Create: `tests/unit/guide.test.ts`
@@ -8229,6 +8235,120 @@ List the changed, created and deleted files and stop. The owner commits.
 
 ---
 
+### Task 28: The wall holds still, and the rooms stand apart (owner, 2026-12-04; runs before Task 27)
+
+> NEVER commit: the owner commits. Leave every change uncommitted.
+
+The owner reviewed the running page and asked for two changes:
+- **"The side captions are moving as you scroll; they should not."** Everything hung on the wall now scrolls at the page's speed: the paintings, frames, lamps, the text placard and the credit line. Only the huge faint background word keeps its slow drift. The painting's detail-to-whole zoom stays, because it happens inside a frame that does not move. The placard text keeps its fade-in but loses its 22px rise.
+- **"More spacing; it's like overlapping when you change from one time to another."** The rooms no longer overlap (they had a 16svh overlap). About half a screen of bare wall separates them.
+
+**Files:**
+- Modify: `src/lib/motion-math.ts`. Remove `nearVh` and `driftVh` from `SceneFrame`, `REST_FRAME` and `sceneFrame`.
+- Modify: `tests/unit/motion-math.test.ts`.
+- Modify: `src/gallery/useSceneMotion.ts`. Remove `near` and `drift` from `SceneMotion` and from the hook.
+- Modify: `src/gallery/Scene.tsx`:
+  - `artStyle` loses `y`, so the art column becomes a plain `div` with the same CSS vars;
+  - `textStyle` keeps only `'--t'`, so it stays a `motion.div`.
+- Modify: `src/gallery/Scene.module.css`:
+  - `.scene + .scene { margin-top: 22svh }`;
+  - `.text > *` loses its `transform`;
+  - the overlap comments are rewritten.
+- Test: `tests/e2e/gallery.spec.ts` (or the spec that owns room layout), plus any test that reads the overlap, `nearVh`, `driftVh` or the text's rise.
+
+**Interfaces:**
+- Produces `SceneFrame = { scale, light, textT, farVh, settled }`.
+- Produces `REST_FRAME = { scale: 1, light: 1, textT: 1, farVh: 0, settled: true }`.
+- Produces `SceneMotion` without `near` and `drift`.
+
+- [ ] **Step 1: Write the failing tests**
+
+In `tests/unit/motion-math.test.ts`:
+- Replace the parallax test with `'sceneFrame: only the far word moves; the wall holds still'`. At v = 0, assert `farVh === -40`, and assert that `'nearVh' in f` and `'driftVh' in f` are both false.
+- Update the rest test to `assert.deepEqual(REST_FRAME, { scale: 1, light: 1, textT: 1, farVh: 0, settled: true })`.
+- Remove the `nearVh` and `driftVh` asserts in the other tests.
+
+Add two e2e tests to the spec that owns room layout:
+
+1. `'everything on the wall scrolls with the page; only the background word drifts'`. This test is skipped on reduced motion, where nothing drifts anyway.
+   - For each room, read the document position (`getBoundingClientRect().top + scrollY`) of the frame, the text placard (`.text`), the credit line (`.tomb`) and the far word.
+   - Do this at three scroll positions while the room crosses the screen: its top at 90%, 50% and 10% of the viewport. Use `twoFrames` after each scroll.
+   - The frame, text and credit positions must each stay within 1px across the three.
+   - The far word's position must change by more than 20px.
+2. `'the rooms stand apart: half a screen of bare wall between one room and the next'`.
+   - For each pair of consecutive rooms, read the earlier room's lowest placard face bottom: the greater of the `.text` and `.tomb` bottoms plus their `--pad-b`.
+   - Read the next room's lamp top: the top of `[data-lamp]`, or whatever element draws the room's lamp bar.
+   - The gap must be at least 0.45 × the viewport height, and the next section's top must be at or below the earlier section's bottom.
+   - Run it in all three projects.
+
+- [ ] **Step 2: Run them and watch them fail**
+
+Run `npm run test:unit` and `npx playwright test <that spec>`.
+
+Expected failures:
+- `nearVh` and `driftVh` are still present.
+- The text placard moves by about 10vh, and the painting by about 5vh.
+- The gap is about 12svh (the overlap is −16svh, and each room has 14svh padding).
+
+- [ ] **Step 3: Implement**
+
+`src/lib/motion-math.ts`:
+- Delete the `nearVh` and `driftVh` fields from `SceneFrame` and `REST_FRAME`, and their lines in `sceneFrame`.
+- Keep `farVh: (v - 0.5) * 80`.
+
+`src/gallery/useSceneMotion.ts`: delete `near` and `drift`.
+
+`src/gallery/Scene.tsx`:
+```tsx
+  const artStyle = {
+    '--arn': painting.width / painting.height,
+    '--maxh': portrait ? '86svh' : '74svh',
+  } as CSSProperties;
+  const textStyle = { '--t': m.textT } as MotionStyle;
+```
+- The art column becomes `<div className={styles.artcol} style={artStyle}>`.
+- The text block stays a `motion.div`, because `--t` is a MotionValue.
+
+`src/gallery/Scene.module.css`:
+```css
+.scene {
+  position: relative;
+  padding: 14svh 0;
+  overflow-x: clip;
+  /* Clicks fall through the room's empty box to the wall; its contents take them back. */
+  pointer-events: none;
+}
+
+/* The rooms stand apart (owner, Part 4): with each room's 14svh padding, about half a screen of bare wall lies
+   between one room's last placard and the next room's lamp. */
+.scene + .scene {
+  margin-top: 22svh;
+}
+```
+Also:
+- In `.text > *`, delete the `transform: translateY(...)` line, keeping `--k` and `opacity`.
+- In the comment above `.text > *`, say the lines fade in on the placard without sliding.
+
+- [ ] **Step 4: Fix the tests that assumed the old layout**
+
+Run the full e2e suite. Tests that measured the overlap, the rise or the drift must be updated to the new geometry. Do not loosen tests that guard other behaviour.
+
+- Daylight tests compute their spans from the DOM, so they should hold. Re-check `'Room II centred is 0.5'` and the day-span tests. If any day constant assumed the overlap, report it rather than changing the day model.
+- The scroll guide's stop positions come from layout, so they move with it. Re-run `guide.spec.ts`.
+
+- [ ] **Step 5: Look at it**
+
+Take Playwright screenshots at 1280×800 (chromium), saved in the SDD workspace's `shots/`:
+- a room crossing the screen at its top 90%, 50% and 10%;
+- the gap between Room I and Room II;
+- the same on iphone.
+
+Confirm that nothing on the wall slides against the wall, and that the bare wall between rooms reads as a pause.
+
+- [ ] **Step 6: Run everything**
+
+Run `npm run typecheck`, `npm run lint`, `npm run test:unit` and `npx playwright test`. All must be green, apart from the known load flakes, each re-run alone.
+
 ### Task 27: Verification
 
 **Files:** none changed, unless a check fails, in which case fix it in the task that owns the file.
@@ -8253,7 +8373,7 @@ It removes the dial's `stroke-dasharray`. If p95 is worse by more than one frame
 
 - [ ] **Step 3: Final screenshots**
 
-Take screenshots with `.superpowers/sdd/2026-12-03-ovidius-exhibition/snap`, saved to `.superpowers/sdd/2026-12-03-ovidius-exhibition/shots/t27-*.png`:
+Take screenshots with a short Playwright script against `npm run preview` (as in Task 22; stop the server afterwards), saved to `.superpowers/sdd/2026-12-03-ovidius-exhibition/shots/t27-*.png`:
 - days 0, 0.15, 0.25, 0.35, 0.5, 0.75 and 1, at 1440×900 and 390×844;
 - the cover's bottom edge at mid-screen (the seam);
 - the Bibliotheca under the nav (the nav's edge);

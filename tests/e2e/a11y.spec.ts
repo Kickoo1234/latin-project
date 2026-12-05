@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { centreOn, cssVar, scrollToEndOfDay } from './helpers.ts';
 
 // Already covered elsewhere, so not repeated here: text contrast per room (tones.spec), paintings never
-// tinted (art-light.spec), reduced-motion geometry at rest (daylight.spec), nav overflow (dial.spec),
+// tinted (art-light.spec), reduced-motion geometry at rest (daylight.spec), nav overflow (shell.spec), the scroll guide (guide.spec),
 // axe on the paper sections and the skip link (archive.spec).
 
 const SCENES = ['ars-amatoria', 'apollo-daphne', 'pyramus-thisbe'] as const;

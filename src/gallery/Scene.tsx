@@ -48,12 +48,12 @@ export function Scene({
         </motion.div>
         <motion.div className={styles.artcol} style={artStyle}>
           <ArtPlane scene={scene} frameRef={frameRef} scale={m.scale} shade={m.shade} glow={m.glow} onOpen={onOpen} />
-          <p className={styles.tomb}>
+          <p className={styles.tomb} data-placard="">
             <b>{painting.artist}</b>, <i>{painting.title}</i>, {painting.date}. {painting.collection}.{' '}
             <a href={`#source-${painting.sourceId}`}>Credit</a>
           </p>
         </motion.div>
-        <motion.div className={styles.text} style={textStyle}>
+        <motion.div className={styles.text} style={textStyle} data-placard="">
           <p className={styles.kicker}>
             {scene.numeral} · <span lang="la">{scene.kicker}</span>
           </p>

@@ -2,7 +2,8 @@
   --focus: var(--ink-brass);
   position: relative;
   z-index: 6;
-  padding: 12svh clamp(1rem, 8vw, 8rem) 8svh;
+  /* The right side keeps the scroll guide's lane clear (spec §7). */
+  padding: 12svh max(clamp(1rem, 8vw, 8rem), var(--guide-lane)) 8svh clamp(1rem, 8vw, 8rem);
   background: var(--paper);
   color: var(--ink);
 }

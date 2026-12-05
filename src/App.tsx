@@ -10,6 +10,7 @@ import { Colophon } from './sections/Colophon.tsx';
 import { Fontes } from './sections/Fontes.tsx';
 import { Hero } from './sections/Hero.tsx';
 import { Nav } from './sections/Nav.tsx';
+import { ScrollGuide } from './sections/ScrollGuide.tsx';
 
 export default function App() {
   const { work, part, open, close } = useWorkParam();
@@ -65,6 +66,7 @@ export default function App() {
         Skip to the archive
       </a>
       <Nav />
+      <ScrollGuide />
       <main id="top" tabIndex={-1}>
         <Hero />
         <Gallery onOpen={openWork} />

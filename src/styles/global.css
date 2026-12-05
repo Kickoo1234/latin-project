@@ -9,7 +9,7 @@ html {
   color: var(--fg);
   scrollbar-gutter: stable;
   scroll-behavior: smooth;
-  /* WebKit's scroll anchoring reads scroll-linked parallax transforms (hero lift, scene drift) as
+  /* WebKit's scroll anchoring reads scroll-linked parallax transforms (scene drift) as
      layout shifts and moves the scroll position to compensate. Off for the whole page. */
   overflow-anchor: none;
   -webkit-text-size-adjust: 100%;

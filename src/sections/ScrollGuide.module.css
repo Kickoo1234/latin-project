@@ -1,0 +1,335 @@
+/* The scroll guide (spec §7, Part 4). One px wide: everything else hangs off it. Per frame only transforms move
+   (--guide-p feeds .travelled and .runner); data-near, data-paper, data-cut and the tone change only at thresholds.
+   All of its text is the full text colour (--fg), on a soft glow of the wall (.glow): over the stripes that keeps
+   AA (tests/e2e/guide.spec.ts). Below the Bibliotheca's top edge the text is ink on a glow of paper. */
+.guide {
+  position: fixed;
+  top: calc(var(--nav-h) + 1.5rem);
+  bottom: 1.5rem;
+  right: 1.75rem;
+  z-index: 15;
+  width: 1px;
+  font: 500 0.68rem/1 var(--font-body);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  pointer-events: none;
+  /* The text colour of the wall, kept where a label's own --fg turns to ink on paper. */
+  --wallfg: var(--fg);
+}
+
+/* Where the Bibliotheca's top edge falls (useScrollGuide, per label and for the hour):
+   data-paper: wholly on paper, so ink on a glow of paper; data-cut: the edge crosses the glow, so everything above
+   the edge is the wall's (text and glow) and everything below it is paper's, each clipped exactly at the edge
+   (--ey: the edge's px offset from the element's centre); neither: wholly on the wall. */
+.stop[data-paper],
+.hourBox[data-paper],
+.marker[data-paper] {
+  --fg: var(--ink);
+  --accent: var(--ink-brass);
+}
+
+/* A soft pool of shade behind a label or the hour, so its text meets AA over any stripe, with no box, edge or corner.
+   Two nested masks make it: .glow's is a wide ellipse (farthest-side from a centre --ax right of the box's middle,
+   which is the text's middle: a long fade to the left, above and below the text), and
+   .cap's rounds the right end (an elliptical cap that fades --fr px past the text and stops short of the line and the
+   marker) and lets the rest of the ellipse through. The text's box sits inside the opaque core.
+   Nothing here is blurred or repainted per frame: the wall is three fixed-colour layers (noon, dusk, night)
+   crossfaded by opacity with the wall's own --wall-dusk-o and --wall-night-o, exactly as DaylightWall paints it.
+   Paper is a fourth, fixed layer. Behind the text; clicks pass through. */
+.glow {
+  --fl: 62px; /* the ellipse reaches this far left of the text */
+  --fr: 12px; /* and this far right of it */
+  --fv: 30px; /* and this far above and below it */
+  --p: 38px; /* the right cap's centre sits this far inside the text's right end */
+  --ax: calc((var(--fl) - var(--fr)) / 2);
+  --pool: radial-gradient(
+    ellipse farthest-side at calc(50% + var(--ax)) 50%,
+    #000 30%,
+    rgb(0 0 0 / 0.84) 47.5%,
+    rgb(0 0 0 / 0.5) 65%,
+    rgb(0 0 0 / 0.16) 82.5%,
+    transparent 100%
+  );
+  --round: radial-gradient(
+      ellipse calc(var(--p) + var(--fr)) 50% at calc(100% - var(--p) - var(--fr)) 50%,
+      #000 76%,
+      rgb(0 0 0 / 0.84) 82%,
+      rgb(0 0 0 / 0.5) 88%,
+      rgb(0 0 0 / 0.16) 94%,
+      transparent 100%
+    ),
+    linear-gradient(to right, #000 calc(100% - var(--p) - var(--fr)), transparent 0);
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--fv)) calc(-1 * var(--fr)) calc(-1 * var(--fv)) calc(-1 * var(--fl));
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease-out);
+  mask-image: var(--pool);
+  -webkit-mask-image: var(--pool);
+}
+
+/* In a stop, the box is the label's plus the gap and the tick: the glow ends --fr px past the label itself. */
+.stop .glow {
+  right: calc(0.6rem + 9px - var(--fr));
+}
+
+.cap {
+  position: absolute;
+  inset: 0;
+  mask-image: var(--round);
+  -webkit-mask-image: var(--round);
+}
+
+.wall,
+.paperFill {
+  position: absolute;
+  inset: 0;
+}
+
+.wall {
+  background: var(--wall-noon);
+}
+
+.wall::before,
+.wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.wall::before {
+  background: var(--wall-dusk);
+  opacity: var(--wall-dusk-o, 0);
+}
+
+.wall::after {
+  background: var(--wall-night);
+  opacity: var(--wall-night-o, 0);
+}
+
+.paperFill {
+  display: none;
+  background: var(--paper);
+}
+
+.stop[data-paper] .wall,
+.hourBox[data-paper] .wall {
+  display: none;
+}
+
+.stop[data-paper] .paperFill,
+.stop[data-cut] .paperFill,
+.hourBox[data-paper] .paperFill,
+.hourBox[data-cut] .paperFill {
+  display: block;
+}
+
+/* The edge crosses the glow: the wall's part is above it, the paper's below it. */
+.stop[data-cut] .wall,
+.hourBox[data-cut] .wall {
+  clip-path: inset(0 0 max(0px, calc(50% - var(--ey, 0px))) 0);
+}
+
+.stop[data-cut] .paperFill,
+.hourBox[data-cut] .paperFill {
+  clip-path: inset(max(0px, calc(50% + var(--ey, 0px))) 0 0 0);
+}
+
+/* The text splits at the edge too: the wall's colour above it, ink below it. Its colour property stays the wall's. */
+.stop[data-cut] a,
+.hourBox[data-cut] .hour {
+  background: linear-gradient(to bottom, var(--wallfg) calc(50% + var(--ey, 0px)), var(--ink) calc(50% + var(--ey, 0px)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* The marker is passing: the hour sits here now. */
+.stop[data-near] .glow {
+  opacity: 0;
+}
+
+/* The line is the text colour above the Bibliotheca's top edge (--edge, px from the track's top) and ink below it. */
+.track {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, currentColor var(--edge, 100%), var(--ink) var(--edge, 100%));
+  opacity: 0.35;
+}
+
+/* The travelled line: a clip as tall as the track slides down with the scroll, and its content slides back up,
+   so the two-colour line inside stays where the edge is. Transforms only. */
+.travelled {
+  position: absolute;
+  inset: 0 auto 0 -0.5px;
+  width: 2px;
+  overflow: hidden;
+  transform: translateY(calc((var(--guide-p, 0) - 1) * 100%));
+  will-change: transform;
+}
+
+.travelledInner {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, var(--accent) var(--edge, 100%), var(--ink-brass) var(--edge, 100%));
+  transform: translateY(calc((1 - var(--guide-p, 0)) * 100%));
+  will-change: transform;
+}
+
+.stops {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each stop: its label, then a tick across the line. --stop (0..1) is set by useScrollGuide on resize. */
+.stop {
+  position: absolute;
+  top: calc(var(--stop, 0) * 100%);
+  right: -4px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  transform: translateY(-50%);
+}
+
+.stop::after {
+  content: '';
+  width: 9px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.stop a {
+  padding: 0.45rem 0;
+  color: var(--fg);
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: opacity 0.2s var(--ease-out);
+}
+
+/* The marker is passing: the hour sits here now. */
+.stop[data-near] a {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The runner is as tall as the track and moves down by --guide-p of its own height, so its top edge (where the
+   marker and the hour hang) runs from the track's top to its bottom. */
+.runner {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(var(--guide-p, 0) * 100%));
+  will-change: transform;
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  left: 0.5px;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+}
+
+.sun {
+  fill: var(--accent);
+  opacity: var(--sun, 1);
+}
+
+.moon {
+  fill: var(--fg);
+  opacity: var(--moon, 0);
+}
+
+.hourBox {
+  position: absolute;
+  top: 0;
+  right: 1.1rem;
+  transform: translateY(-50%);
+}
+
+.hourGlow {
+  --fr: 10px;
+  --fv: 28px;
+}
+
+.hour {
+  position: relative;
+  display: block;
+  color: var(--fg);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gloss {
+  display: block;
+  margin-top: 0.3rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+/* useDaylight alternates data-changed between a and b on each new hour: swapping the animation name restarts
+   the fade without reading layout. The two keyframes are identical. */
+.hour[data-changed='a'] {
+  animation: hour-in-a 0.4s var(--ease-out);
+}
+
+.hour[data-changed='b'] {
+  animation: hour-in-b 0.4s var(--ease-out);
+}
+
+@keyframes hour-in-a {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hour-in-b {
+  from {
+    opacity: 0;
+  }
+}
+
+/* At 1000px and below (where the nav collapses too): the line and the marker only. */
+@media (max-width: 1000px) {
+  .guide {
+    right: 0.5rem;
+  }
+
+  .stops,
+  .hourBox {
+    display: none;
+  }
+}
+
+/* Stacked rooms (760px and below): every placard's face ends 4px (at 320px) to 9.5px (at 430px) short of the
+   screen's right edge, so the line sits 2px from the edge and the marker is small: both stay clear of the faces
+   (tests/e2e/guide.spec.ts). */
+@media (max-width: 760px) {
+  .guide {
+    right: 2px;
+  }
+
+  .marker {
+    width: 5px;
+    height: 5px;
+  }
+}
+
+/* At 320px the strip right of the faces is 4px: a 4px marker, and the line a hair closer to the edge, clear them. */
+@media (max-width: 340px) {
+  .guide {
+    right: 1.5px;
+  }
+
+  .marker {
+    width: 4px;
+    height: 4px;
+  }
+}

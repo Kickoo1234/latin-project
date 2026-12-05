@@ -1,17 +1,10 @@
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { heroFrame } from '../lib/motion-math.ts';
 import styles from './Hero.module.css';
 
+/** The cover (spec §5): static while scrolling. It scrolls away as one solid noon page; only the load entrance moves it. */
 export function Hero() {
-  const reduced = useReducedMotion() ?? false;
-  const { scrollY } = useScroll();
-  const frame = useTransform(scrollY, (y) => heroFrame(reduced ? 0 : y / window.innerHeight));
-  const y = useTransform(frame, (f) => `${f.liftVh}vh`);
-  const opacity = useTransform(frame, (f) => f.opacity);
-
   return (
     <header className={styles.hero} data-day="0" data-tone="day">
-      <motion.div className={styles.inner} style={{ y, opacity }}>
+      <div className={styles.inner}>
         <h1 className={styles.title}>OVIDIUS</h1>
         <div className={styles.rule} aria-hidden="true" />
         <p className={styles.subtitle} lang="la">
@@ -29,7 +22,7 @@ export function Hero() {
             Go to the archive
           </a>
         </div>
-      </motion.div>
+      </div>
     </header>
   );
 }

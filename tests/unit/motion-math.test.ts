@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REST_FRAME, clamp, heroFrame, lerp, sceneFrame, smoothstep } from '../../src/lib/motion-math.ts';
+import { REST_FRAME, clamp, lerp, sceneFrame, smoothstep } from '../../src/lib/motion-math.ts';
 
 const near = (actual: number, expected: number, eps = 1e-9) =>
   assert.ok(Math.abs(actual - expected) < eps, `${actual} is not ≈ ${expected}`);
@@ -67,12 +67,4 @@ test('sceneFrame parallax offsets: far layer lags, text leads, painting drifts',
 
 test('REST_FRAME is the reduced-motion state', () => {
   assert.deepEqual(REST_FRAME, { scale: 1, light: 1, textT: 1, farVh: 0, nearVh: 0, driftVh: 0, settled: true });
-});
-
-test('heroFrame lifts and fades the hero as the first viewport scrolls away', () => {
-  assert.deepEqual(heroFrame(0), { liftVh: 0, opacity: 1 });
-  const half = heroFrame(0.5);
-  near(half.liftVh, -9);
-  near(half.opacity, 0.35);
-  assert.deepEqual(heroFrame(2), { liftVh: -18, opacity: 0 });
 });

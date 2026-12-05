@@ -83,3 +83,11 @@
     transparent 112px
   );
 }
+
+/* The wall's stripes cover the whole screen at every hour (spec §4.3, Part 4). The box reaches 110% of the screen
+   above it, so --col-y (at most 52% of the box's height, at noon) never uncovers the top edge; with no mask, nothing
+   fades in: under the cover, Room I's wall is already striped. The moulding keeps its band and fades. */
+.wall > .stripes {
+  inset: -110% -40% 0;
+  mask-image: none;
+}

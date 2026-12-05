@@ -3,6 +3,10 @@
   --wall-noon-ch: 200 186 158; /* the same colour as channels, for rgb(var(--x) / a); checked in daylight.test.ts */
   --wall-dusk: #462616;
   --wall-night: #0f0a0e;
+  --bronze-noon: #b49868;
+  --bronze-noon-ch: 180 152 104; /* the noon face as channels, for rgb(var(--placard, …)) before scripts run; checked in daylight.test.ts */
+  --bronze-dusk: #422614;
+  --bronze-night: #2a170c;
 
   --marble: #e9dfc9;
   --marble-dim: color-mix(in srgb, var(--marble) 68%, transparent);
@@ -28,6 +32,14 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --nav-h: 3.5rem;
   --gutter: clamp(1rem, 5vw, 5rem);
+  /* The scroll guide's lane (spec §7): above 1000px the stages and paper sections keep this much clear on the right. */
+  --guide-lane: 0px;
+}
+
+@media (width > 1000px) {
+  :root {
+    --guide-lane: 12rem;
+  }
 }
 
 /* Noon: the hero and Room I (dark ink on pale stone). */
@@ -40,9 +52,8 @@
   --focus: var(--ink-brass-day);
 }
 
-/* While the wall passes the middle browns (spec §4.2, daylight PLAIN_FROM–PLAIN_TO), dim text, accents and focus
-   rings take the full text colour, so nothing is fainter than the main text (the brass ring would fall below the
-   3:1 non-text minimum in the dip). useDaylight sets data-plain on each scene. */
+/* Below daylight PLAIN_TO (spec §4.2), in the rooms and the scroll guide, dim text, accents and focus rings take the full text colour, so nothing is fainter than the main text
+   (the brass ring would fall below the 3:1 non-text minimum in the dip). useDaylight sets data-plain on each scene and on the scroll guide. */
 [data-plain] {
   --fg-dim: var(--fg);
   --accent: var(--fg);

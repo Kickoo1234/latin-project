@@ -45,9 +45,3 @@ export function sceneFrame(v: number, zoom: number): SceneFrame {
     settled: enter > 0.97 && dim < 0.3,
   };
 }
-
-/** progress = scrollY / viewport height. */
-export function heroFrame(progress: number): { liftVh: number; opacity: number } {
-  const p = clamp(progress);
-  return { liftVh: 0 - 18 * p, opacity: clamp(1 - 1.3 * p) };
-}

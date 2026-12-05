@@ -51,3 +51,22 @@ export function parseColour(css: string): { rgb: Rgb; alpha: number } {
   if (!legacy) throw new Error(`Unreadable colour: ${css}`);
   return { rgb: [Number(legacy[1]), Number(legacy[2]), Number(legacy[3])], alpha: legacy[4] === undefined ? 1 : Number(legacy[4]) };
 }
+
+/** Waits two animation frames, so scroll-driven custom properties and transforms have been painted. */
+export const twoFrames = (page: Page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+/** Decodes a PNG screenshot in the page: RGBA bytes, row by row. */
+export function pngPixels(page: Page, png: Buffer): Promise<{ width: number; height: number; data: number[] }> {
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    return { width: img.width, height: img.height, data: Array.from(ctx.getImageData(0, 0, img.width, img.height).data) };
+  }, png.toString('base64'));
+}

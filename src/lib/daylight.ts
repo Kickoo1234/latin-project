@@ -48,10 +48,13 @@ export function dayFromScroll(top: number, { start, mid, end }: DaySpan): Day {
   return 0.5 + 0.5 * clamp((top - mid) / (end - mid));
 }
 
-/** Between these days the wall is a middle brown: dim text and accents take the full text colour (spec §4.2). */
-export const PLAIN_FROM = 0.08;
+/**
+ * Below this day, in the rooms and the scroll guide, dim text and accents take the full text colour (spec §4.2):
+ * sunlit bronze is too dark for dim ink or the day-tone brass to pass AA, and the light then passes through the
+ * middle browns. The hero is not a room: it keeps its brass.
+ */
 export const PLAIN_TO = 0.44;
-export const plainFor = (day: Day): boolean => day > PLAIN_FROM && day < PLAIN_TO;
+export const plainFor = (day: Day): boolean => day < PLAIN_TO;
 
 /** The weakest text contrast allowed anywhere in the day: the dip the owner accepted (spec §4.4). AA holds outside it. */
 export const TEXT_FLOOR = 3;
@@ -64,6 +67,25 @@ const arc = (a: number, b: number, c: number, day: Day) => (day < 0.5 ? lerp(a, 
 /** Wall colour for any point in the day. Rooms use 0, 0.5 and 1 exactly. */
 export function wallColor(day: Day): Rgb {
   return day < 0.5 ? mixRgb(WALL.noon, WALL.dusk, s1(day)) : mixRgb(WALL.dusk, WALL.night, s2(day));
+}
+
+/** The bronze placards' faces (spec §4.4, §4.5). */
+export const BRONZE = {
+  noon: [180, 152, 104], // #b49868, sunlit
+  dusk: [66, 38, 20], // #422614
+  night: [42, 23, 12], // #2a170c
+} as const satisfies Record<string, Rgb>;
+
+/** The light leaves the placards between these days (spec §4.4): short, so their text's dip below AA is short. */
+export const PLACARD_DIM_FROM = 0.2;
+export const PLACARD_DIM_TO = 0.32;
+
+/** A placard's face at any point in the day: sunlit bronze, dusk bronze once the light has left, then night bronze on the wall's own night curve. */
+export function placardColor(day: Day): Rgb {
+  if (day < 0.5) {
+    return mixRgb(BRONZE.noon, BRONZE.dusk, smoothstep((day - PLACARD_DIM_FROM) / (PLACARD_DIM_TO - PLACARD_DIM_FROM)));
+  }
+  return mixRgb(BRONZE.dusk, BRONZE.night, s2(day));
 }
 
 export interface Hour {
@@ -108,29 +130,26 @@ const fixed = (v: number, digits = 4) => (+v.toFixed(digits)).toString();
 
 /**
  * Every per-frame CSS custom property the daylight drives, for one point in the day. Two colours change per
- * frame: `--wall` (the text plates) and the nav backdrop, written by useDaylight. The wall itself and the
+ * frame: `--placard` (the placard faces) and the nav backdrop, written by useDaylight. The wall itself and the
  * colonnade crossfade fixed layers.
  */
 export function daylightVars(day: Day, reduced: boolean): Record<string, string> {
   const strength = arc(0.4, 0.44, 0.11, day);
   const moon = smoothstep((day - 0.7) / 0.2);
-  const angle = (day * Math.PI) / 2;
   const vars: Record<string, string> = {
-    // A test hook: the e2e specs read it, and no CSS does (the dial uses --dial-p).
+    // A test hook: the e2e specs read it, and no CSS does.
     '--day': fixed(day),
     // The wall: noon under dusk (opacity s1) under night (opacity s2) paints exactly wallColor (DaylightWall).
     '--wall-dusk-o': fixed(s1(day)),
     '--wall-night-o': fixed(s2(day)),
-    // The same colour as channels, for the text plates (Scene.module.css).
+    // The same colour as channels: a test hook (the e2e specs read it); no CSS reads it.
     '--wall': rgbChannels(wallColor(day)),
+    '--placard': rgbChannels(placardColor(day)),
     '--col-noon': fixed(strength * (1 - s1(day))),
     '--col-dusk': fixed(strength * s1(day) * (1 - s2(day))),
     '--col-night': fixed(strength * s2(day)),
     '--cast-o': fixed(arc(0.35, 0.5, 0.6, day)),
     '--lamp': fixed(smoothstep((day - 0.7) / 0.25)),
-    '--dial-x': fixed(16 * Math.sin(angle), 3),
-    '--dial-y': fixed(16 - 16 * Math.cos(angle), 3),
-    '--dial-p': fixed(day),
     '--sun': fixed(1 - moon),
     '--moon': fixed(moon),
   };

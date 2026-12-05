@@ -124,7 +124,8 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
 - **Narrow layout:** below 760px the stage becomes one column (painting, then text), never flipped.
 
 ## 5. Scroll choreography: **continuous cinematic flow** (approved)
-- **No pinning, no scroll hijacking, no snapping.** Normal document flow at every width. Scenes overlap: each scene after the first has `margin-top: -16svh` and a higher `z-index`, so the incoming room rises over the receding one.
+- **No pinning, no scroll hijacking, no snapping.** Normal document flow at every width. **Rooms are apart (owner, 2026-12-04; was a 16svh overlap):** they no longer overlap. About half a screen of bare wall separates one room's last placard from the next room's lamp (`.scene + .scene { margin-top: 22svh }`, plus each room's 14svh padding on either side).
+- **The wall holds still (owner, 2026-12-04):** everything hung on the wall (paintings, frames, lamps, placards and the credit line) scrolls with the page at the page's speed, like objects on a real wall. Only the huge faint background word (`farVh`) keeps its slow parallax drift. The painting's detail-to-whole zoom stays, since it happens inside a frame that does not move.
 - **Progress input:** `v` = the painting frame's journey through the viewport (Motion `useScroll({ target: frame, offset: ['start end', 'end start'] })`). 0 means its top edge is entering at the bottom of the viewport; 1 means its bottom edge is leaving at the top.
 - **Scene frame function** (pure, unit-tested), with `ss` = smoothstep and `clamp` to [0, 1]:
   ```
@@ -133,14 +134,14 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
   scale   = lerp(zoom, 1, enter)                 // detail → whole, origin = scene.origin
   light   = clamp(0.08 + 0.92·enter − 0.55·dim)  // shade opacity = 0.9·(1 − light); glow = 0.55·light
   textT   = ss((v − 0.10) / 0.32)                // drives staggered text reveal
-  farVh   = (v − 0.5)·80   nearVh = −(v − 0.5)·20   driftVh = (v − 0.5)·10
+  farVh   = (v − 0.5)·80                         // the background word only; nearVh and driftVh are removed (Part 4)
   settled = enter > 0.97 && dim < 0.3
   ```
-- **Staggered text:** each text child *i* gets `k = clamp(textT·2.6 − i·0.32)`, giving opacity `k` and `translateY((1 − k)·22px)`. This is done in CSS from a single `--t` variable.
+- **Staggered text:** each text child *i* gets `k = clamp(textT·2.6 − i·0.32)`, giving opacity `k`; the lines fade in on the placard without sliding (the 22px rise is removed, Part 4). This is done in CSS from a single `--t` variable.
 - **Daylight:** on every scroll frame, one hook computes the day from the scroll position (§4.1). It writes the wall crossfade, the placard colour, the colonnade, cast-shadow, lamp, sun and moon values as CSS custom properties on `<html>`, plus the nav backdrop and tone, through a Motion value event rather than React state. When the text tone or "plain" changes (§4.2), it sets `data-tone` and `data-plain` on each scene and on the scroll guide.
 - **Scroll guide (Part 4):** a second hook writes the guide's progress (`--guide-p`, scroll position ÷ maximum scroll) on the guide element on every scroll frame, so its marker moves at one steady speed from the cover to the colophon (§7).
 - **Hero (revised 2026-12-04, Part 4):** static while scrolling. It neither lifts nor fades; it scrolls away as one solid page. On load, a CSS entrance still fades the hero up with a stagger.
-- **Reduced motion** (`prefers-reduced-motion: reduce`): all scene values are held at rest (scale 1, light 1, textT 1, offsets 0, settled true), the colonnade stripes and cast shadows hold one fixed geometry, the hero is static, and the entrance animation and pulse are off. The light's colour and strength, the lamp, the nav tone, the placards, the guide's marker and the hour still follow scroll: they are colour, state and position, not decorative movement. Content and layout are identical.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): all scene values are held at rest (scale 1, light 1, textT 1, far offset 0, settled true), the colonnade stripes and cast shadows hold one fixed geometry, the hero is static, and the entrance animation and pulse are off. The light's colour and strength, the lamp, the nav tone, the placards, the guide's marker and the hour still follow scroll: they are colour, state and position, not decorative movement. Content and layout are identical.
 - **Performance:** only `transform`, `opacity` and two background colours (the nav backdrop and the placard faces) change per frame. The full-screen wall crossfades three fixed layers. No filter or gradient is repainted per frame: the stripes crossfade fixed layers, the cast shadow is a pre-blurred block that only moves, and the lamp's light and haze are fixed layers that only fade (each promoted to its own layer). No per-frame React renders. `settled` flips are the only state updates.
 
 ### 5.1 Scene data (provisional; mappings are final only when the essays exist)
@@ -224,10 +225,12 @@ The scroll is one day, from noon to night, and the site shows it literally: sunl
   - **Marker:** a sun (a crescent moon at night, from the day) that moves down the line at one steady speed with the scroll, from the top of the page to the bottom. The part of the line already travelled is drawn in the accent colour.
   - **Stops:** a tick and a label for each place: I, II, III, Bibliotheca, Fontes. Each stop sits where the marker will be when that place's anchor lands under the nav. Clicking a label jumps there. A label hides while the marker passes it.
   - **Hour:** beside the marker, the Roman hour, with the English gloss on a second line in italics ("VESPER / evening"). It crossfades when it changes.
-  - **Tone:** the rooms' tone (day or night, plain below 0.44). Once the Bibliotheca's top passes the middle of the screen, the guide takes ink on paper.
+  - **Tone:** the rooms' tone (day or night, plain below 0.44). Over the paper each element decides for itself (revised 2026-12-04): every label, the hour and the line take ink on paper once their own centre is below the Bibliotheca's top edge, and keep the wall tone above it.
   - **Decorative:** the guide is `aria-hidden` and its links take no tab stop (`tabindex="-1"`). The nav carries the same links for keyboard and screen-reader users.
   - **Room for it:** above 1000px the page keeps a right lane (`--guide-lane`, 12rem) clear for the labels and the hour. The scene stages and the paper sections pad their right side to at least that, counting the margin a wide screen already leaves beside the 1440px stage. The hero stays centred, with its padding unchanged: centring alone keeps its title clear of the lane above 1000px.
-  - **Colour:** all of the guide's text is in the full text colour, with no dim role, so it keeps AA over the wall and the colonnade's stripes.
+  - **Colour:** all of the guide's text is in the full text colour, with no dim role.
+  - **Soft glow (owner, 2026-12-04):** at dusk the stripes under the right edge are bright enough that no single text colour keeps AA over both stripe and wall (marble over the bright stripe measured 3.85). Each label and the hour therefore sit on a wide, very soft glow in the current wall colour (in the paper colour over the paper): a faint shadow behind the word, with no visible edge or corner, never a box. The text's own box sits on the glow's solid core, so the text keeps AA (4.5) everywhere. The glow follows the wall by crossfading pre-blurred layers in the three wall colours with the wall's own opacities, so no filter is repainted per frame.
+  - **Phones:** the line and marker sit in the gutter, right of every placard's face; they never cross a placard.
   - **At 1000px and below:** only the line and the marker show, with no labels, hour or clicks.
   - Under reduced motion the marker still follows the scroll, like a scrollbar.
   - Smooth anchor scrolling, except under reduced motion.

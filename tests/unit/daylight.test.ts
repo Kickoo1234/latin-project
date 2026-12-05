@@ -1,15 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { alphaOver, contrastRatio, hexToRgb, mixRgb, rgbChannels, type Hex } from '../../src/lib/colour.ts';
+import { alphaOver, contrastRatio, hexToRgb, mixRgb, relativeLuminance, rgbChannels, type Hex, type Rgb } from '../../src/lib/colour.ts';
 import {
   AA,
   BRASS,
   BRASS_DAY,
+  BRONZE,
   INK,
   MARBLE,
   NAV_LINK_ALPHA,
-  PLAIN_FROM,
+  PLACARD_DIM_FROM,
+  PLACARD_DIM_TO,
   PLAIN_TO,
   REST_GEOMETRY,
   TEXT_FLOOR,
@@ -19,6 +21,7 @@ import {
   daylightVars,
   hourAt,
   navTone,
+  placardColor,
   plainFor,
   toneFor,
   wallColor,
@@ -118,15 +121,13 @@ test('hourAt names the Roman hour, matched to the room kickers', () => {
   assert.deepEqual(hourAt(1), { latin: 'PRIMA VIGILIA', english: 'first watch' });
 });
 
-test('daylightVars at noon: noon colonnade only, lamp off, sun at the top of the dial', () => {
+test('daylightVars at noon: noon colonnade only, lamp off, the sun showing', () => {
   const v = daylightVars(0, false);
   assert.equal(v['--day'], '0');
   assert.equal(v['--col-noon'], '0.4');
   assert.equal(v['--col-dusk'], '0');
   assert.equal(v['--col-night'], '0');
   assert.equal(v['--lamp'], '0');
-  assert.equal(v['--dial-x'], '0');
-  assert.equal(v['--dial-y'], '0');
   assert.equal(v['--sun'], '1');
   assert.equal(v['--moon'], '0');
   assert.equal(v['--col-y'], '52%');
@@ -146,17 +147,21 @@ test('daylightVars at dusk: dusk colonnade at full strength, leaning and high', 
   assert.equal(v['--cast-y'], '1rem');
 });
 
-test('daylightVars at night: moonlight, lamp on, crescent moon at the horizon', () => {
+test('daylightVars at night: moonlight, lamp on, the moon showing', () => {
   const v = daylightVars(1, false);
   assert.equal(v['--col-night'], '0.11');
   assert.equal(v['--col-dusk'], '0');
   assert.equal(v['--lamp'], '1');
   assert.equal(v['--moon'], '1');
   assert.equal(v['--sun'], '0');
-  assert.equal(v['--dial-x'], '16');
-  assert.equal(v['--dial-y'], '16');
   assert.equal(v['--cast-x'], '0rem');
   assert.equal(v['--cast-y'], '2rem');
+});
+
+test('daylightVars no longer writes the old dial (the scroll guide replaced it)', () => {
+  for (const day of [0, 0.5, 1]) {
+    for (const key of Object.keys(daylightVars(day, false))) assert.ok(!key.startsWith('--dial'), key);
+  }
 });
 
 test('daylightVars under reduced motion: geometry at rest, colour and lamp still follow the day', () => {
@@ -211,38 +216,57 @@ test('dayFromScroll on a page too short to scroll is a step, never NaN', () => {
   assert.equal(dayFromScroll(101, span), 1);
 });
 
-test('plainFor covers the middle browns, PLAIN_FROM to PLAIN_TO exclusive', () => {
-  assert.equal(plainFor(0), false);
-  assert.equal(plainFor(PLAIN_FROM), false);
+test('plainFor: plain from noon until PLAIN_TO (exclusive)', () => {
+  assert.equal(plainFor(0), true);
   assert.equal(plainFor(0.25), true);
+  assert.equal(plainFor(0.4399), true);
   assert.equal(plainFor(PLAIN_TO), false);
   assert.equal(plainFor(0.5), false);
   assert.equal(plainFor(1), false);
 });
 
-/** Every text role as drawn at this point of the day, over the bare wall. */
-function roleContrasts(day: number): Record<string, number> {
-  const wall = wallColor(day);
+/** Every text role as drawn at this point of the day, on a background: the placard's face, or the bare wall. */
+function roleContrasts(day: number, bg: Rgb): Record<string, number> {
   const tone = TONES[toneFor(day)];
   const plain = plainFor(day);
-  const dim = plain ? tone.fg : alphaOver(tone.fg, tone.dim, wall);
+  const dim = plain ? tone.fg : alphaOver(tone.fg, tone.dim, bg);
   const accent = plain ? tone.fg : tone.accent;
-  return { fg: contrastRatio(tone.fg, wall), dim: contrastRatio(dim, wall), accent: contrastRatio(accent, wall) };
+  return { fg: contrastRatio(tone.fg, bg), dim: contrastRatio(dim, bg), accent: contrastRatio(accent, bg) };
 }
 
-test('every text role meets AA at every point of the day outside the dip [0.2, 0.29)', () => {
+test('on the placard, every text role meets AA at every point of the day outside its dip [0.23, 0.26]', () => {
   for (let i = 0; i <= 1000; i++) {
     const day = i / 1000;
-    if (day >= 0.2 && day < 0.29) continue;
-    for (const [role, ratio] of Object.entries(roleContrasts(day))) {
+    if (day >= 0.23 && day <= 0.26) continue;
+    for (const [role, ratio] of Object.entries(roleContrasts(day, placardColor(day)))) {
       assert.ok(ratio >= AA, `day ${day} ${role}: ${ratio.toFixed(2)} < ${AA}`);
     }
   }
 });
 
-test('no text role ever drops below TEXT_FLOOR, even in the dip', () => {
+test('on the placard, no text role ever drops below 3.29, even in the dip', () => {
+  let min = Infinity;
   for (let i = 0; i <= 1000; i++) {
-    for (const [role, ratio] of Object.entries(roleContrasts(i / 1000))) {
+    for (const ratio of Object.values(roleContrasts(i / 1000, placardColor(i / 1000)))) min = Math.min(min, ratio);
+  }
+  assert.ok(min >= TEXT_FLOOR, `minimum ${min.toFixed(3)}`);
+  // Measured while planning: 3.294, at day 0.249, where the day tone gives way to the night tone.
+  assert.ok(min >= 3.29, `minimum ${min.toFixed(3)}`);
+});
+
+test('on the bare wall (the scroll guide labels), every text role meets AA outside the dip [0.2, 0.29)', () => {
+  for (let i = 0; i <= 1000; i++) {
+    const day = i / 1000;
+    if (day >= 0.2 && day < 0.29) continue;
+    for (const [role, ratio] of Object.entries(roleContrasts(day, wallColor(day)))) {
+      assert.ok(ratio >= AA, `day ${day} ${role}: ${ratio.toFixed(2)} < ${AA}`);
+    }
+  }
+});
+
+test('on the bare wall, no text role ever drops below TEXT_FLOOR, even in the dip', () => {
+  for (let i = 0; i <= 1000; i++) {
+    for (const [role, ratio] of Object.entries(roleContrasts(i / 1000, wallColor(i / 1000)))) {
       assert.ok(ratio >= TEXT_FLOOR, `day ${i / 1000} ${role}: ${ratio.toFixed(2)} < ${TEXT_FLOOR}`);
     }
   }
@@ -273,6 +297,53 @@ test('the focus ring stays above 3:1 against the wall at every point of the day 
   }
   // The reviewer measured a minimum of 3.36 (at day 0.249, where the day tone gives way to the night tone).
   assert.ok(min >= 3.3, `minimum ${min.toFixed(2)}`);
+});
+
+test('the focus ring stays above 3:1 on the placard at every point of the day (the legend buttons sit on it)', () => {
+  let min = Infinity;
+  for (let i = 0; i <= 1000; i++) {
+    const day = i / 1000;
+    const ratio = contrastRatio(focusColour(day), placardColor(day));
+    min = Math.min(min, ratio);
+    assert.ok(ratio >= 3, `day ${day}: focus ring ${ratio.toFixed(2)} < 3`);
+  }
+  assert.ok(min >= 3.29, `minimum ${min.toFixed(3)}`);
+});
+
+test('placardColor: sunlit bronze until the light leaves, dusk bronze from PLACARD_DIM_TO, night bronze at night', () => {
+  assert.deepEqual(placardColor(0), BRONZE.noon);
+  assert.deepEqual(placardColor(PLACARD_DIM_FROM), BRONZE.noon);
+  assert.deepEqual(placardColor(PLACARD_DIM_TO), BRONZE.dusk);
+  assert.deepEqual(placardColor(0.5), BRONZE.dusk);
+  assert.deepEqual(placardColor(1), BRONZE.night);
+  assert.equal(PLACARD_DIM_FROM, 0.2);
+  assert.equal(PLACARD_DIM_TO, 0.32);
+});
+
+test('placardColor only ever darkens as the day goes on', () => {
+  let last = Infinity;
+  for (let i = 0; i <= 1000; i++) {
+    const l = relativeLuminance(placardColor(i / 1000));
+    assert.ok(l <= last + 1e-12, `day ${i / 1000}: ${l} > ${last}`);
+    last = l;
+  }
+});
+
+test('daylightVars writes the placard face as --placard, with or without reduced motion', () => {
+  for (let i = 0; i <= 100; i++) {
+    const day = i / 100;
+    assert.equal(daylightVars(day, false)['--placard'], rgbChannels(placardColor(day)));
+    assert.equal(daylightVars(day, true)['--placard'], rgbChannels(placardColor(day)));
+  }
+});
+
+test('the bronze tokens match BRONZE, and --bronze-noon-ch is the noon face as channels', () => {
+  const css = readSrc('src/styles/tokens.css');
+  assert.deepEqual(hexToRgb(declared(css, ':root', 'bronze-noon') as Hex), BRONZE.noon);
+  assert.deepEqual(hexToRgb(declared(css, ':root', 'bronze-dusk') as Hex), BRONZE.dusk);
+  assert.deepEqual(hexToRgb(declared(css, ':root', 'bronze-night') as Hex), BRONZE.night);
+  assert.equal(declared(css, ':root', 'bronze-noon-ch').replace(/\s*\/\*.*$/, ''), rgbChannels(BRONZE.noon));
+  assert.deepEqual(BRONZE, { noon: [180, 152, 104], dusk: [66, 38, 20], night: [42, 23, 12] });
 });
 
 test('the wall crossfade paints wallColor, and --wall names it', () => {

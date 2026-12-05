@@ -17,7 +17,7 @@ function measureSpan(rooms: readonly HTMLElement[]): DaySpan {
   return { start: first.top, mid: middle.top + middle.height / 2 - vh / 2, end: last.top + last.height - vh };
 }
 
-/** Writes the hour into the dial, only when it changes, and replays its fade-in (no reflow: see DayDial.module.css). */
+/** Writes the hour beside the scroll guide's marker, only when it changes, and replays its fade-in (no reflow: see ScrollGuide.module.css). */
 function showHour(latin: string, english: string): void {
   const label = document.querySelector<HTMLElement>('[data-hour]');
   if (!label) return;
@@ -27,8 +27,8 @@ function showHour(latin: string, english: string): void {
 }
 
 /**
- * The day, from scroll (spec §4.1): once per scroll frame, writes daylightVars to <html>, the rooms' text tone,
- * the nav's backdrop and tone, and the dial's hour. No React state. Under reduced motion the colours, the tone and
+ * The day, from scroll (spec §4.1): once per scroll frame, writes daylightVars to <html>, the text tone of the rooms and
+ * the scroll guide, the nav's backdrop and tone, and the guide's hour. No React state. Under reduced motion the colours, the tone and
  * the lamp still follow the day; daylightVars holds the stripe and shadow geometry at rest.
  */
 export function useDaylight(): void {
@@ -37,6 +37,8 @@ export function useDaylight(): void {
   // Measured in measure() (on resize), so paint never reads layout.
   const span = useRef<DaySpan>({ start: 0, mid: 0, end: 0 });
   const rooms = useRef<HTMLElement[]>([]);
+  // The elements that take the day's text tone: the rooms and the scroll guide.
+  const toned = useRef<HTMLElement[]>([]);
   const navEl = useRef<HTMLElement | null>(null);
   const textTone = useRef<Tone | null>(null);
   const textPlain = useRef<boolean | null>(null);
@@ -54,9 +56,9 @@ export function useDaylight(): void {
       if (tone !== textTone.current || plain !== textPlain.current) {
         textTone.current = tone;
         textPlain.current = plain;
-        for (const room of rooms.current) {
-          room.dataset.tone = tone;
-          room.toggleAttribute('data-plain', plain);
+        for (const el of toned.current) {
+          el.dataset.tone = tone;
+          el.toggleAttribute('data-plain', plain);
         }
       }
 
@@ -82,6 +84,7 @@ export function useDaylight(): void {
   useEffect(() => {
     const measure = () => {
       rooms.current = Array.from(document.querySelectorAll<HTMLElement>('[data-scene]'));
+      toned.current = [...rooms.current, ...document.querySelectorAll<HTMLElement>('[data-guide]')];
       span.current = measureSpan(rooms.current);
       navEl.current = document.querySelector<HTMLElement>('[data-nav]');
       // Re-apply the tone to the (possibly new) room elements.
