@@ -1,19 +1,14 @@
 import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import middleware, { COOKIE, LOGIN_PATH, safeNext, token } from '../../middleware.ts';
+import middleware, { basicPassword } from '../../middleware.ts';
 
 const SITE = 'https://ovidius.example';
 const PASSWORD = 'laurel and lyre';
 
 const passedThrough = (res: Response) => res.headers.get('x-middleware-next') === '1';
-
-function login(password: string, next = '/') {
-  return new Request(`${SITE}${LOGIN_PATH}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ password, next }).toString(),
-  });
-}
+const basic = (user: string, pass: string) => `Basic ${Buffer.from(`${user}:${pass}`, 'utf8').toString('base64')}`;
+const get = (path: string, authorization?: string) =>
+  new Request(`${SITE}${path}`, authorization ? { headers: { authorization } } : undefined);
 
 let saved: string | undefined;
 beforeEach(() => {
@@ -25,75 +20,60 @@ afterEach(() => {
   else process.env.SITE_PASSWORD = saved;
 });
 
-test('without a cookie, every path gets the password page (401, not cached, not indexed)', async () => {
-  for (const path of ['/', '/?work=context-essay', '/assets/index.js', '/art/thisbe.jpg']) {
-    const res = await middleware(new Request(`${SITE}${path}`));
+test('without credentials, every path gets the browser prompt and a blank page (401, not cached, not indexed)', async () => {
+  for (const path of ['/', '/?work=context-essay', '/assets/index.js', '/art/thisbe.jpg', '/no-such-file']) {
+    const res = await middleware(get(path));
     assert.equal(res.status, 401, path);
     assert.equal(passedThrough(res), false, path);
-    assert.match(res.headers.get('content-type') ?? '', /text\/html/);
+    assert.match(res.headers.get('www-authenticate') ?? '', /^Basic realm="Private", charset="UTF-8"$/);
     assert.equal(res.headers.get('cache-control'), 'no-store');
     assert.match(res.headers.get('x-robots-tag') ?? '', /noindex/);
-    const html = await res.text();
-    assert.match(html, /<form method="post" action="\/__login">/);
-    assert.ok(!html.includes(PASSWORD), 'the page never contains the password');
+    const body = await res.text();
+    assert.ok(!/OVIDIUS|Ovid|<title|<script|<link|<img/i.test(body), 'the blank page says and loads nothing');
   }
 });
 
-test('the password page remembers where the visitor was going', async () => {
-  const html = await (await middleware(new Request(`${SITE}/?work=context-essay&x=1`))).text();
-  assert.match(html, /name="next" value="\/\?work=context-essay&amp;x=1"/);
+test('the right password lets the request through, whatever the username', async () => {
+  for (const user of ['', 'guest', 'Ovid']) {
+    const res = await middleware(get('/art/thisbe.jpg', basic(user, PASSWORD)));
+    assert.equal(passedThrough(res), true, JSON.stringify(user));
+  }
 });
 
-test('the right password sets an HttpOnly, Secure cookie and returns to the page asked for', async () => {
-  const res = await middleware(login(PASSWORD, '/?work=context-essay'));
-  assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/?work=context-essay');
-  const cookie = res.headers.get('set-cookie') ?? '';
-  assert.match(cookie, new RegExp(`^${COOKIE}=[0-9a-f]{64};`));
-  for (const flag of ['Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax', 'Max-Age=2592000']) assert.ok(cookie.includes(flag), flag);
-  assert.ok(!cookie.includes(PASSWORD), 'the cookie never contains the password');
-});
-
-test('a wrong password shows the page again with an error, and sets no cookie', async () => {
+test('a wrong password gets the prompt again', async () => {
   for (const wrong of ['', 'laurel', `${PASSWORD} `, PASSWORD.toUpperCase()]) {
-    const res = await middleware(login(wrong));
+    const res = await middleware(get('/', basic('guest', wrong)));
     assert.equal(res.status, 401, JSON.stringify(wrong));
-    assert.equal(res.headers.get('set-cookie'), null);
-    assert.match(await res.text(), /That isn’t the password/);
+    assert.equal(passedThrough(res), false);
+    assert.ok(res.headers.get('www-authenticate'));
   }
 });
 
-test('a valid cookie lets the request through', async () => {
-  const res = await middleware(new Request(`${SITE}/art/thisbe.jpg`, { headers: { cookie: `a=1; ${COOKIE}=${await token(PASSWORD)}` } }));
-  assert.equal(passedThrough(res), true);
-});
-
-test('a forged or stale cookie does not', async () => {
-  for (const value of ['', '1', 'a'.repeat(64), await token('old password')]) {
-    const res = await middleware(new Request(`${SITE}/`, { headers: { cookie: `${COOKIE}=${value}` } }));
-    assert.equal(res.status, 401, value);
+test('malformed or non-Basic credentials are refused', async () => {
+  for (const header of ['Basic', 'Basic !!!', `Bearer ${PASSWORD}`, `Basic ${Buffer.from(PASSWORD).toString('base64')}`, PASSWORD]) {
+    const res = await middleware(get('/', header));
+    assert.equal(res.status, 401, header);
   }
 });
 
-test('with SITE_PASSWORD unset the site stays closed', async () => {
+test('a password with a colon or non-ASCII letters works', async () => {
+  process.env.SITE_PASSWORD = 'arma: virumque — cano';
+  assert.equal(passedThrough(await middleware(get('/', basic('', 'arma: virumque — cano')))), true);
+});
+
+test('with SITE_PASSWORD unset the site stays closed, even to a once-valid password', async () => {
   delete process.env.SITE_PASSWORD;
-  const valid = await token(PASSWORD);
-  for (const req of [new Request(`${SITE}/`), new Request(`${SITE}/`, { headers: { cookie: `${COOKIE}=${valid}` } }), login('')]) {
+  for (const req of [get('/'), get('/', basic('', PASSWORD)), get('/', basic('', ''))]) {
     const res = await middleware(req);
     assert.equal(res.status, 503);
     assert.equal(passedThrough(res), false);
+    assert.equal(res.headers.get('www-authenticate'), null);
   }
 });
 
-test('the return path is always on this site', () => {
-  assert.equal(safeNext('/?work=a'), '/?work=a');
-  assert.equal(safeNext('/#bibliotheca'), '/#bibliotheca');
-  for (const bad of ['//evil.example', '/\\evil.example', 'https://evil.example', 'evil', '', LOGIN_PATH, undefined, null]) {
-    assert.equal(safeNext(bad), '/', String(bad));
-  }
-});
-
-test('a GET of the login path shows the page and returns home afterwards', async () => {
-  const html = await (await middleware(new Request(`${SITE}${LOGIN_PATH}`))).text();
-  assert.match(html, /name="next" value="\/"/);
+test('basicPassword reads only the password part', () => {
+  assert.equal(basicPassword(basic('guest', 'a:b')), 'a:b');
+  assert.equal(basicPassword(`basic ${Buffer.from(':p').toString('base64')}`), 'p');
+  assert.equal(basicPassword(null), undefined);
+  assert.equal(basicPassword(`Basic ${Buffer.from([0xff, 0x3a, 0x41]).toString('base64')}`), undefined);
 });

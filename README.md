@@ -2,10 +2,11 @@
 
 ## Site password (Vercel)
 
-On Vercel, `middleware.ts` checks a password before it sends any page or file. Visitors see a password page, and the right password sets a cookie that lasts 30 days.
+On Vercel, `middleware.ts` checks a password before it sends any page or file. Visitors get the browser's own sign-in prompt: any username (or none) and the site password. Without it they see a blank page. The browser remembers the password until it is fully closed.
 
 - Set `SITE_PASSWORD` in Vercel → Project → Settings → Environment Variables, for Production and Preview. See `.env.example`. If it is unset, the deployed site stays closed.
-- Changing `SITE_PASSWORD` signs everyone out.
+- Changing `SITE_PASSWORD` makes everyone enter the new one.
+- The password protects the deployed site only. If the GitHub repository is public, its contents can be read there.
 - `npm run dev` and `npm run preview` do not run the middleware. To try it locally, copy `.env.example` to `.env.local`, fill it in, and run `vercel dev`.
 - Real `.env*` files are git-ignored. Never commit a password.
 
