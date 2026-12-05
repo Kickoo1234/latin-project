@@ -2,12 +2,14 @@
   position: relative;
   padding: 14svh 0;
   overflow-x: clip;
-  /* Sections overlap by 16svh (layout only; the wall is the fixed DaylightWall); let clicks in the overlap fall through to the scene below. */
+  /* Clicks fall through the room's empty box to the wall; its contents take them back. */
   pointer-events: none;
 }
 
+/* The rooms stand apart (owner, Part 4): with each room's 14svh padding, about half a screen of bare wall lies
+   between one room's last placard and the next room's lamp. */
 .scene + .scene {
-  margin-top: -16svh;
+  margin-top: 24svh;
 }
 
 /* The nav link / hash target. A span, so global.css's scroll-margin-top rule (section, h3, li) does not reach it.
@@ -97,10 +99,10 @@
   max-width: 30rem;
 }
 
+/* The placard's lines fade in one after another as the room arrives; they do not slide (the wall holds still). */
 .text > * {
   --k: clamp(0, calc(var(--t, 1) * 2.6 - var(--i) * 0.32), 1);
   opacity: var(--k);
-  transform: translateY(calc((1 - var(--k)) * 22px));
 }
 
 .scene:focus-within .text > * {
@@ -154,12 +156,6 @@
 
   .scene[data-flip] .artcol {
     order: 0;
-  }
-
-  /* Stacked, the text sits right below the painting; the parallax shifts (text lead, painting drift) would push them over the credit line. */
-  .artcol,
-  .text {
-    transform: none !important;
   }
 
   /* Stacked, the credit line belongs to its painting: the space below it (this margin plus the row gap) is clearly

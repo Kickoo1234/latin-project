@@ -6685,7 +6685,7 @@ Rulings made while planning. Each is stated so the owner can veto it:
 ### Global Constraints for Tasks 23–27
 These supersede the matching lines in the earlier Global Constraints. Every other line still holds.
 - **NEVER commit, push, stash, reset or check out.** Each task ends with a checkpoint. The owner commits.
-- **Motion, per frame:** only `transform` and `opacity` change, directly or through the custom properties that feed them, plus two colours: the nav backdrop (`--nav-bg`) and the placard faces (`--placard`). `useDaylight` still writes `--wall` as a test hook; no CSS reads it after Task 25. The guide's progress (`--guide-p`) is written on the guide element only, and feeds transforms only.
+- **Motion, per frame:** only `transform` and `opacity` change, directly or through the custom properties that feed them, plus two colours: the nav backdrop (`--nav-bg`) and the placard faces (`--placard`). `--wall` is no longer written: nothing read it, so the Part 4 final fix wave dropped it. The guide's progress (`--guide-p`) is written on the guide element only, and feeds transforms only.
 - **Tones:** `plainFor(day)` is `day < PLAIN_TO` (0.44). `useDaylight` sets `data-tone` and `data-plain` on each `[data-scene]` and on `[data-guide]`.
 - **Contrast** (unit-tested at every 0.001 of the day):
   - on the placard, every text role meets AA outside [0.23, 0.26], and is at least 3.29 everywhere;
@@ -7419,7 +7419,7 @@ List the changed files and stop. The owner commits.
 > **Amendments (2026-12-04, from execution; see the SDD ledger):**
 > - **Per-element paper switch.** Each stop, the hour and the line take `data-paper` from their own centre against the Bibliotheca's top edge.
 > - **Phones.** The line and marker sit in the gutter, right of every placard face.
-> - **Soft glow behind each label and the hour (owner's choice; replaces the backing box).** It is wide and very soft, with no visible corners, in the wall colour (paper colour over the paper). It crossfades pre-blurred noon/dusk/night layers with `--wall-dusk-o`/`--wall-night-o`, so no filter repaints per frame. The text box sits on its solid core, and the AA test (4.5, unchanged) passes.
+> - **Soft glow behind each label and the hour (owner's choice; replaces the backing box).** It is wide and very soft, with no visible corners, in the wall colour (paper colour over the paper). It crossfades fixed-colour noon/dusk/night/paper layers with `--wall-dusk-o`/`--wall-night-o` under elliptical masks, so no filter repaints per frame. Its near-solid core covers the text, and the AA test (4.5, unchanged) passes. A label the paper edge crosses splits at the edge: wall glow and marble text above, paper glow and ink below.
 
 
 **Files:**
@@ -8251,7 +8251,7 @@ The owner reviewed the running page and asked for two changes:
   - `artStyle` loses `y`, so the art column becomes a plain `div` with the same CSS vars;
   - `textStyle` keeps only `'--t'`, so it stays a `motion.div`.
 - Modify: `src/gallery/Scene.module.css`:
-  - `.scene + .scene { margin-top: 22svh }`;
+  - `.scene + .scene { margin-top: 24svh }`;
   - `.text > *` loses its `transform`;
   - the overlap comments are rewritten.
 - Test: `tests/e2e/gallery.spec.ts` (or the spec that owns room layout), plus any test that reads the overlap, `nearVh`, `driftVh` or the text's rise.
@@ -8322,7 +8322,7 @@ Expected failures:
 /* The rooms stand apart (owner, Part 4): with each room's 14svh padding, about half a screen of bare wall lies
    between one room's last placard and the next room's lamp. */
 .scene + .scene {
-  margin-top: 22svh;
+  margin-top: 24svh;
 }
 ```
 Also:

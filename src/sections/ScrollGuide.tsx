@@ -16,6 +16,21 @@ function keepFocus(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 /**
+ * The soft pool of shade behind a label or the hour (see .glow in ScrollGuide.module.css): the wall in three
+ * crossfaded layers, and a paper layer. useScrollGuide measures the element by its data-glow hook.
+ */
+function Glow({ className = '' }: { className?: string }) {
+  return (
+    <span className={`${styles.glow} ${className}`} data-glow="">
+      <span className={styles.cap}>
+        <span className={styles.wall} />
+        <span className={styles.paperFill} />
+      </span>
+    </span>
+  );
+}
+
+/**
  * The scroll guide (spec §7, Part 4): a line down the right edge, the marker (sun, or moon at night) moving with
  * the scroll, the Roman hour beside it, and a named stop for each place. Decorative: the nav carries the same links.
  * useScrollGuide moves it; useDaylight sets its tone and writes the hour.
@@ -33,13 +48,8 @@ export function ScrollGuide() {
       </span>
       <ol className={styles.stops}>
         {STOPS.map((stop) => (
-          <li key={stop.href} className={styles.stop} data-stop={stop.href}>
-            <span className={styles.glow} data-glow="">
-              <span className={styles.cap}>
-                <span className={styles.wall} />
-                <span className={styles.paperFill} />
-              </span>
-            </span>
+          <li key={stop.href} className={`${styles.stop} ${styles.piece}`} data-stop={stop.href}>
+            <Glow />
             <a href={stop.href} tabIndex={-1} onMouseDown={keepFocus}>
               {stop.label}
             </a>
@@ -51,13 +61,8 @@ export function ScrollGuide() {
           <circle className={styles.sun} r="3.2" />
           <path className={styles.moon} d="M1.7 -2.9 A3.4 3.4 0 1 0 1.7 2.9 A3.1 3.1 0 0 1 1.7 -2.9 Z" />
         </svg>
-        <span className={styles.hourBox} data-hourbox="">
-          <span className={`${styles.glow} ${styles.hourGlow}`} data-glow="">
-            <span className={styles.cap}>
-              <span className={styles.wall} />
-              <span className={styles.paperFill} />
-            </span>
-          </span>
+        <span className={`${styles.hourBox} ${styles.piece}`} data-hourbox="">
+          <Glow className={styles.hourGlow} />
           <span className={styles.hour} data-hour="">
             <span lang="la" data-hour-latin="">
               HORA SEXTA

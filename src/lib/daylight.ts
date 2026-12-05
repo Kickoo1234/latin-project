@@ -142,8 +142,6 @@ export function daylightVars(day: Day, reduced: boolean): Record<string, string>
     // The wall: noon under dusk (opacity s1) under night (opacity s2) paints exactly wallColor (DaylightWall).
     '--wall-dusk-o': fixed(s1(day)),
     '--wall-night-o': fixed(s2(day)),
-    // The same colour as channels: a test hook (the e2e specs read it); no CSS reads it.
-    '--wall': rgbChannels(wallColor(day)),
     '--placard': rgbChannels(placardColor(day)),
     '--col-noon': fixed(strength * (1 - s1(day))),
     '--col-dusk': fixed(strength * s1(day) * (1 - s2(day))),

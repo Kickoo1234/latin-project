@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { contrastRatio, type Rgb } from '../../src/lib/colour.ts';
+import { alphaOver, contrastRatio, relativeLuminance, type Rgb } from '../../src/lib/colour.ts';
 import { AA } from '../../src/lib/daylight.ts';
 import { centreOn, parseColour, pngPixels, scrollToY, twoFrames } from './helpers.ts';
 
@@ -155,7 +155,7 @@ test('the guide\'s text keeps AA over the wall and its stripes, with each room c
   }
 });
 
-test('with the Bibliotheca\'s top edge mid-screen, a label above it and one below it both keep AA on their own backing', async ({ page, isMobile }) => {
+test('with the Bibliotheca\'s top edge mid-screen, a label above it and one below it both keep AA on their own glow', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the labels and the hour are hidden on phones');
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
@@ -196,7 +196,33 @@ test('a label the Bibliotheca\'s top edge crosses splits exactly at the edge: wa
     const r = document.querySelector('[data-guide] [data-stop="#bibliotheca"] [data-glow]')!.getBoundingClientRect();
     return { glow: { x: r.x, width: r.width }, edge: document.getElementById('bibliotheca')!.getBoundingClientRect().top };
   });
+  // The label's own text, as drawn: with the label hidden the same box shows only the glow, so what differs is the
+  // text. Above the edge it is light (the wall's colour), below it dark (ink): a broken split, or transparent text,
+  // fails here.
+  const textBox = await page.locator('[data-guide] [data-stop="#bibliotheca"] a').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+  const withText = await pngPixels(page, await page.screenshot({ clip: textBox }));
   const hide = await page.addStyleTag({ content: '[data-guide] a { visibility: hidden !important; }' });
+  await twoFrames(page);
+  const withoutText = await pngPixels(page, await page.screenshot({ clip: textBox }));
+  const textScale = withText.height / textBox.height;
+  let lightAbove = 0;
+  let darkBelow = 0;
+  for (let y = 0; y < withText.height; y++) {
+    const at = textBox.y + y / textScale;
+    for (let x = 0; x < withText.width; x++) {
+      const i = (y * withText.width + x) * 4;
+      const changed = Math.abs(withText.data[i] - withoutText.data[i]) + Math.abs(withText.data[i + 1] - withoutText.data[i + 1]) + Math.abs(withText.data[i + 2] - withoutText.data[i + 2]);
+      if (changed < 120) continue;
+      const lum = relativeLuminance([withText.data[i], withText.data[i + 1], withText.data[i + 2]]);
+      if (at < edge - 1 && lum > 0.5) lightAbove++;
+      if (at > edge + 1 && lum < 0.1) darkBelow++;
+    }
+  }
+  expect(lightAbove, 'light text pixels above the edge').toBeGreaterThanOrEqual(5);
+  expect(darkBelow, 'dark text pixels below the edge').toBeGreaterThanOrEqual(5);
   await twoFrames(page);
   const paper: Rgb = [240, 233, 217];
   const top = Math.floor(edge) - 6;
@@ -217,6 +243,50 @@ test('a label the Bibliotheca\'s top edge crosses splits exactly at the edge: wa
     }
   }
   await hide.evaluate((el) => (el as Element).remove());
+});
+
+/**
+ * A stop's tick as it is drawn against what is behind it: its colour at its opacity over a pixel just above it, and
+ * the contrast between the two.
+ */
+async function tickContrast(page: Page, href: string) {
+  const { colour, opacity, x, y } = await page.evaluate((h) => {
+    const stop = document.querySelector(`[data-guide] [data-stop="${h}"]`)!;
+    const r = stop.getBoundingClientRect();
+    const tick = getComputedStyle(stop, '::after');
+    return { colour: tick.backgroundColor, opacity: parseFloat(tick.opacity), // Beside the tick's left end (not on the line), 5px above its row.
+    x: r.right - 7, y: r.top + r.height / 2 - 5 };
+  }, href);
+  const { data } = await pngPixels(page, await page.screenshot({ clip: { x, y, width: 1, height: 1 } }));
+  const bg = [data[0], data[1], data[2]] as Rgb;
+  return { bg, ratio: contrastRatio(alphaOver(parseColour(colour).rgb, opacity, bg), bg) };
+}
+
+test('every stop\'s tick keeps 3:1 against what is behind it, on the wall and on paper', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the ticks are hidden on phones');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const room of ['ars-amatoria', 'apollo-daphne', 'pyramus-thisbe']) {
+    await centreOn(page, `#scene-${room}`);
+    await twoFrames(page);
+    for (const stop of STOPS) {
+      const { ratio } = await tickContrast(page, stop.href);
+      expect(ratio, `${room}: the tick of ${stop.label}`).toBeGreaterThanOrEqual(3);
+    }
+  }
+  // Bibliotheca's top at mid-screen: the stops below it are on paper.
+  await page.locator('#bibliotheca').evaluate((el) => {
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2, behavior: 'instant' });
+  });
+  await expect(page.locator('[data-guide] [data-stop="#fontes"]')).toHaveAttribute('data-paper', '');
+  await twoFrames(page);
+  for (const stop of STOPS) {
+    const state = await page.locator(`[data-guide] [data-stop="${stop.href}"]`).evaluate((el) => (el.hasAttribute('data-cut') ? 'cut' : el.hasAttribute('data-paper') ? 'paper' : 'wall'));
+    if (state === 'cut') continue; // not measured: a cut stop's 1px tick takes the colour of the side its centre is on (the straddle test checks that split on the label's text)
+    const { ratio } = await tickContrast(page, stop.href);
+    expect(ratio, `${state}: the tick of ${stop.label}`).toBeGreaterThanOrEqual(3);
+  }
 });
 
 test.describe('stops', () => {
@@ -269,7 +339,7 @@ test.describe('stops', () => {
 });
 
 test.describe('room for the guide', () => {
-  test.use({ reducedMotion: 'reduce' }); // the parallax rests, so every box is where the layout puts it
+  test.use({ reducedMotion: 'reduce' }); // the far word rests, so every box is where the layout puts it
 
   for (const width of [1001, 1280, 1920]) {
     test(`at ${width}px the guide's labels and hour stay clear of the content`, async ({ page, isMobile }) => {
@@ -322,29 +392,42 @@ test.describe('room for the guide', () => {
     });
   }
 
+  /** Every placard's face, in each room centred, ends left of the guide's line and of its marker. */
+  async function expectGutterClear(page: Page, width: number, height: number) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    for (const room of ['ars-amatoria', 'apollo-daphne', 'pyramus-thisbe']) {
+      await centreOn(page, `#scene-${room}`);
+      await twoFrames(page);
+      const { track, marker, faces } = await page.evaluate((sel) => {
+        const rect = (el: Element) => el.getBoundingClientRect();
+        const placards = Array.from(document.querySelectorAll<HTMLElement>(`${sel} [data-placard]`));
+        return {
+          track: rect(document.querySelector('[data-guide]')!).left,
+          marker: rect(document.querySelector('[data-guide] [data-marker]')!).left,
+          // The face is the element's box, which its ::before extends by its own offsets.
+          faces: placards.map((el) => rect(el).left + parseFloat(getComputedStyle(el, '::before').left) + parseFloat(getComputedStyle(el, '::before').width)),
+        };
+      }, `#scene-${room}`);
+      expect(faces.length, `${width}px ${room}: placards found`).toBeGreaterThanOrEqual(2);
+      for (const right of faces) expect(right, `${width}px ${room}: placard face right vs the track's left`).toBeLessThanOrEqual(track);
+      expect(marker, `${width}px ${room}: marker`).toBeGreaterThanOrEqual(Math.max(...faces) - 0.01);
+    }
+  }
+
   for (const width of [320, 361, 390, 430]) {
     test(`on a ${width}px phone the line and marker sit right of every placard's face`, async ({ page, isMobile }) => {
       test.skip(!isMobile, 'the phone project');
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto('/');
-      await page.evaluate(() => document.fonts.ready);
-      for (const room of ['ars-amatoria', 'apollo-daphne', 'pyramus-thisbe']) {
-        await centreOn(page, `#scene-${room}`);
-        await twoFrames(page);
-        const { track, marker, faces } = await page.evaluate((sel) => {
-          const rect = (el: Element) => el.getBoundingClientRect();
-          const placards = Array.from(document.querySelectorAll<HTMLElement>(`${sel} [data-placard]`));
-          return {
-            track: rect(document.querySelector('[data-guide]')!).left,
-            marker: rect(document.querySelector('[data-guide] [data-marker]')!).left,
-            // The face is the element's box, which its ::before extends by its own offsets.
-            faces: placards.map((el) => rect(el).left + parseFloat(getComputedStyle(el, '::before').left) + parseFloat(getComputedStyle(el, '::before').width)),
-          };
-        }, `#scene-${room}`);
-        expect(faces.length, `${room}: placards found`).toBeGreaterThanOrEqual(2);
-        for (const right of faces) expect(right, `${room}: placard face right vs the track's left`).toBeLessThanOrEqual(track);
-        expect(marker, `${room}: marker`).toBeGreaterThanOrEqual(Math.max(...faces) - 0.01);
-      }
+      await expectGutterClear(page, width, 844);
+    });
+  }
+
+  // The line and marker keep to the right edge up to 1000px, where the faces end ever further from it.
+  for (const width of [761, 800, 900, 1000]) {
+    test(`at ${width}px the line and marker sit right of every placard's face`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'the desktop projects');
+      await expectGutterClear(page, width, 900);
     });
   }
 

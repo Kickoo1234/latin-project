@@ -31,7 +31,7 @@
 }
 
 /* The lamp's pool of warm light on the wall, behind the mount. It falls on the wall only. Text sits
-   above the art column and its plate hides the pool behind words. */
+   above the art column, on its opaque bronze placard, so the pool never shows behind words. */
 .pool {
   position: absolute;
   inset: -12% -25% 30%;

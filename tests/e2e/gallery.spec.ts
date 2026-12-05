@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { scrollToY, twoFrames } from './helpers.ts';
 
 const CASES = [
   { scene: 'ars-amatoria', work: 'dear-venus', title: 'Dear Venus' },
@@ -146,3 +147,88 @@ for (const size of [
     }
   });
 }
+
+test('everything on the wall scrolls with the page; only the background word drifts', async ({ page }) => {
+  await page.goto('/');
+  test.skip(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), 'nothing drifts on reduced motion');
+  await page.evaluate(() => document.fonts.ready);
+  const rooms = await page.evaluate(() => Array.from(document.querySelectorAll('[data-scene]')).map((s) => s.id));
+  expect(rooms).toHaveLength(3);
+  for (const id of rooms) {
+    const docTops = () =>
+      page.evaluate((roomId) => {
+        const room = document.getElementById(roomId)!;
+        const top = (sel: string) => {
+          const el = room.querySelector(sel)!;
+          return el.getBoundingClientRect().top + window.scrollY;
+        };
+        // Each line of the placard too: a child's transform does not move its parent's box, and the text's old
+        // 22px rise lived on the children.
+        const lines = Array.from(room.querySelectorAll('div[data-placard] > *')).map((el) => el.getBoundingClientRect().top + window.scrollY);
+        return {
+          frame: top('[data-frame]'),
+          text: top('div[data-placard]'),
+          lines,
+          credit: top('p[data-placard]'),
+          far: top('[data-decorative]'),
+        };
+      }, id);
+    const sectionTop = await page.evaluate((roomId) => document.getElementById(roomId)!.getBoundingClientRect().top + window.scrollY, id);
+    const vh = await page.evaluate(() => window.innerHeight);
+    const seen: Awaited<ReturnType<typeof docTops>>[] = [];
+    for (const at of [0.9, 0.5, 0.1]) {
+      await scrollToY(page, sectionTop - at * vh);
+      await twoFrames(page);
+      seen.push(await docTops());
+    }
+    for (const key of ['frame', 'text', 'credit'] as const) {
+      const ys = seen.map((s) => s[key]);
+      expect.soft(Math.max(...ys) - Math.min(...ys), `${id} ${key} moves against the page (${ys.map((y) => y.toFixed(1)).join(', ')})`).toBeLessThanOrEqual(1);
+    }
+    expect(seen[0].lines.length, `${id} has placard lines to measure`).toBeGreaterThan(3);
+    seen[0].lines.forEach((_, i) => {
+      const ys = seen.map((s) => s.lines[i]);
+      expect.soft(Math.max(...ys) - Math.min(...ys), `${id} placard line ${i} moves against the page (${ys.map((y) => y.toFixed(1)).join(', ')})`).toBeLessThanOrEqual(1);
+    });
+    const far = seen.map((s) => s.far);
+    expect.soft(Math.max(...far) - Math.min(...far), `${id} the far word drifts (${far.map((y) => y.toFixed(1)).join(', ')})`).toBeGreaterThan(20);
+  }
+});
+
+test('the rooms stand apart: half a screen of bare wall between one room and the next', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const m = await page.evaluate(() => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const lengthPx = (el: Element) => {
+      const v = getComputedStyle(el).getPropertyValue('--pad-b').trim();
+      return v.endsWith('rem') ? parseFloat(v) * rem : parseFloat(v);
+    };
+    const rooms = Array.from(document.querySelectorAll<HTMLElement>('[data-scene]'));
+    return {
+      vh: window.innerHeight,
+      rooms: rooms.map((room) => {
+        // The placards' faces reach --pad-b below their text (Scene.module.css).
+        const face = (sel: string) => {
+          const el = room.querySelector(sel)!;
+          return el.getBoundingClientRect().bottom + window.scrollY + lengthPx(el);
+        };
+        const box = room.getBoundingClientRect();
+        return {
+          id: room.id,
+          top: box.top + window.scrollY,
+          bottom: box.bottom + window.scrollY,
+          faceBottom: Math.max(face('div[data-placard]'), face('p[data-placard]')),
+          lampTop: room.querySelector('[data-lamp]')!.getBoundingClientRect().top + window.scrollY,
+        };
+      }),
+    };
+  });
+  expect(m.rooms).toHaveLength(3);
+  for (let i = 1; i < m.rooms.length; i++) {
+    const [a, b] = [m.rooms[i - 1], m.rooms[i]];
+    const gap = b.lampTop - a.faceBottom;
+    expect(gap, `${a.id} to ${b.id}: bare wall (${gap.toFixed(0)}px = ${(gap / m.vh).toFixed(2)} x vh)`).toBeGreaterThanOrEqual(0.45 * m.vh);
+    expect(b.top, `${b.id} starts at or below the end of ${a.id}`).toBeGreaterThanOrEqual(a.bottom);
+  }
+});

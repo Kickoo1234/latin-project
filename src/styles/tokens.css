@@ -52,8 +52,9 @@
   --focus: var(--ink-brass-day);
 }
 
-/* Below daylight PLAIN_TO (spec §4.2), in the rooms and the scroll guide, dim text, accents and focus rings take the full text colour, so nothing is fainter than the main text
-   (the brass ring would fall below the 3:1 non-text minimum in the dip). useDaylight sets data-plain on each scene and on the scroll guide. */
+/* Plain: from noon until daylight PLAIN_TO (0.44, spec §4.2), in the rooms and the scroll guide, dim text, accents and focus rings take the full text colour,
+   so nothing is fainter than the main text. On the noon placard the day tone's dim ink and brass accent fall short of AA, and a brass focus ring would
+   fall below 3:1. The cover (always the day tone) is not plain and keeps its brass. useDaylight sets data-plain on each scene and on the scroll guide. */
 [data-plain] {
   --fg-dim: var(--fg);
   --accent: var(--fg);

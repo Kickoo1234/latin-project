@@ -34,15 +34,13 @@ test('sceneFrame before entering: zoomed into the detail, dark, text hidden, not
   assert.equal(f.settled, false);
 });
 
-test('sceneFrame at the centre of its journey: whole, lit, revealed, settled, no offsets', () => {
+test('sceneFrame at the centre of its journey: whole, lit, revealed, settled, no far offset', () => {
   const f = sceneFrame(0.5, 1.5);
   assert.equal(f.scale, 1);
   assert.equal(f.light, 1);
   assert.equal(f.textT, 1);
   assert.equal(f.settled, true);
   assert.equal(f.farVh, 0);
-  assert.equal(f.nearVh, 0);
-  assert.equal(f.driftVh, 0);
 });
 
 test('sceneFrame partway in: still zooming and not settled', () => {
@@ -58,13 +56,13 @@ test('sceneFrame while leaving: whole but dimmed and no longer settled', () => {
   assert.equal(f.settled, false);
 });
 
-test('sceneFrame parallax offsets: far layer lags, text leads, painting drifts', () => {
-  const f = sceneFrame(1, 1);
-  assert.equal(f.farVh, 40);
-  assert.equal(f.nearVh, -10);
-  assert.equal(f.driftVh, 5);
+test('sceneFrame: only the far word moves; the wall holds still', () => {
+  const f = sceneFrame(0, 1);
+  assert.equal(f.farVh, -40);
+  assert.equal('nearVh' in f, false);
+  assert.equal('driftVh' in f, false);
 });
 
 test('REST_FRAME is the reduced-motion state', () => {
-  assert.deepEqual(REST_FRAME, { scale: 1, light: 1, textT: 1, farVh: 0, nearVh: 0, driftVh: 0, settled: true });
+  assert.deepEqual(REST_FRAME, { scale: 1, light: 1, textT: 1, farVh: 0, settled: true });
 });

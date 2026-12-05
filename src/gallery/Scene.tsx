@@ -21,11 +21,10 @@ export function Scene({
   const { painting } = scene;
   const portrait = painting.height > painting.width;
   const artStyle = {
-    y: m.drift,
     '--arn': painting.width / painting.height,
     '--maxh': portrait ? '86svh' : '74svh',
-  } as MotionStyle;
-  const textStyle = { y: m.near, '--t': m.textT } as MotionStyle;
+  } as CSSProperties;
+  const textStyle = { '--t': m.textT } as MotionStyle;
 
   const roomStyle = { zIndex: layer } as CSSProperties;
 
@@ -46,13 +45,13 @@ export function Scene({
         <motion.div className={styles.far} style={{ y: m.far }} aria-hidden="true" data-decorative="">
           {scene.farWord}
         </motion.div>
-        <motion.div className={styles.artcol} style={artStyle}>
+        <div className={styles.artcol} style={artStyle}>
           <ArtPlane scene={scene} frameRef={frameRef} scale={m.scale} shade={m.shade} glow={m.glow} onOpen={onOpen} />
           <p className={styles.tomb} data-placard="">
             <b>{painting.artist}</b>, <i>{painting.title}</i>, {painting.date}. {painting.collection}.{' '}
             <a href={`#source-${painting.sourceId}`}>Credit</a>
           </p>
-        </motion.div>
+        </div>
         <motion.div className={styles.text} style={textStyle} data-placard="">
           <p className={styles.kicker}>
             {scene.numeral} · <span lang="la">{scene.kicker}</span>

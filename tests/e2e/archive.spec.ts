@@ -139,3 +139,57 @@ test('a malformed hash still renders the page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'OVIDIUS' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// The archive's paper meets the nav's hairline: no strip of dark wall between them, whichever way the visitor lands.
+test.describe('landing on the archive', () => {
+  test.use({ reducedMotion: 'reduce' }); // instant anchor jumps, so the landing can be read at once
+
+  /** The paper's top against the nav's bottom edge, in px (0 = flush, negative = the paper tucks under the bar). */
+  const paperBelowNav = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => {
+      const nav = document.querySelector('nav[data-nav]')!.getBoundingClientRect();
+      const paper = document.getElementById('bibliotheca')!.getBoundingClientRect();
+      return paper.top - nav.bottom;
+    });
+
+  const expectFlush = async (page: import('@playwright/test').Page, how: string) => {
+    await expect.poll(() => page.evaluate(() => location.hash), how).toBe('#bibliotheca');
+    // Settled: the scroll has stopped moving.
+    await expect
+      .poll(async () => {
+        const a = await page.evaluate(() => window.scrollY);
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        return (await page.evaluate(() => window.scrollY)) - a;
+      }, how)
+      .toBe(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY), how).toBeGreaterThan(100);
+    const gap = await paperBelowNav(page);
+    // At or above the bar's bottom edge, and less than 4px above it.
+    expect(gap, `${how}: the paper's top against the nav's bottom edge`).toBeLessThanOrEqual(0);
+    expect(gap, `${how}: the paper's top against the nav's bottom edge`).toBeGreaterThan(-4);
+  };
+
+  test('a nav link (the Menu link on a phone) lands flush under the nav', async ({ page, isMobile }) => {
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const nav = page.getByRole('navigation', { name: 'Exhibition' });
+    if (isMobile) await nav.getByRole('button', { name: 'Menu' }).click();
+    await nav.getByRole('link', { name: 'Bibliotheca', exact: true }).click();
+    await expectFlush(page, 'nav link');
+  });
+
+  test("the guide's Bibliotheca stop lands flush under the nav", async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the guide shows only its line and marker on phones');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('[data-guide] [data-stop="#bibliotheca"] a').click();
+    await expectFlush(page, 'guide stop');
+  });
+
+  test('the deep link /#bibliotheca lands flush under the nav', async ({ page }) => {
+    await page.goto('/#bibliotheca');
+    await page.evaluate(() => document.fonts.ready);
+    await expectFlush(page, 'deep link');
+  });
+});

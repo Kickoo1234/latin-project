@@ -17,12 +17,15 @@
   --wallfg: var(--fg);
 }
 
-/* Where the Bibliotheca's top edge falls (useScrollGuide, per label and for the hour):
-   data-paper: wholly on paper, so ink on a glow of paper; data-cut: the edge crosses the glow, so everything above
-   the edge is the wall's (text and glow) and everything below it is paper's, each clipped exactly at the edge
-   (--ey: the edge's px offset from the element's centre); neither: wholly on the wall. */
-.stop[data-paper],
-.hourBox[data-paper],
+/* Where the Bibliotheca's top edge falls against a label or the hour (both are a .piece; useScrollGuide sets the state):
+     neither attribute   wholly on the wall: wall tone text, tick and glow;
+     data-paper          wholly on paper: ink text and tick, on a glow of paper;
+     data-cut            the edge crosses the glow: above the edge the wall's text and glow, below it ink and paper,
+                         each clipped exactly at the edge (--ey: the edge's px offset from the piece's centre);
+                         a tick takes the side its own centre is on.
+   A label also has data-near while the marker passes it (its glow and text fade out). The marker has data-paper
+   once its own centre is below the edge. */
+.piece[data-paper],
 .marker[data-paper] {
   --fg: var(--ink);
   --accent: var(--ink-brass);
@@ -113,36 +116,38 @@
   background: var(--paper);
 }
 
-.stop[data-paper] .wall,
-.hourBox[data-paper] .wall {
+.piece[data-paper] .wall {
   display: none;
 }
 
-.stop[data-paper] .paperFill,
-.stop[data-cut] .paperFill,
-.hourBox[data-paper] .paperFill,
-.hourBox[data-cut] .paperFill {
+.piece[data-paper] .paperFill,
+.piece[data-cut] .paperFill {
   display: block;
 }
 
 /* The edge crosses the glow: the wall's part is above it, the paper's below it. */
-.stop[data-cut] .wall,
-.hourBox[data-cut] .wall {
+.piece[data-cut] .wall {
   clip-path: inset(0 0 max(0px, calc(50% - var(--ey, 0px))) 0);
 }
 
-.stop[data-cut] .paperFill,
-.hourBox[data-cut] .paperFill {
+.piece[data-cut] .paperFill {
   clip-path: inset(max(0px, calc(50% + var(--ey, 0px))) 0 0 0);
 }
 
 /* The text splits at the edge too: the wall's colour above it, ink below it. Its colour property stays the wall's. */
-.stop[data-cut] a,
-.hourBox[data-cut] .hour {
+.piece[data-cut] :is(a, .hour) {
   background: linear-gradient(to bottom, var(--wallfg) calc(50% + var(--ey, 0px)), var(--ink) calc(50% + var(--ey, 0px)));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+/* Forced colours replace the gradient with the system's text colour: keep the text visible. */
+@media (forced-colors: active) {
+  .piece[data-cut] :is(a, .hour) {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
 }
 
 /* The marker is passing: the hour sits here now. */
@@ -200,8 +205,15 @@
   content: '';
   width: 9px;
   height: 1px;
-  background: currentColor;
-  opacity: 0.6;
+  background: var(--fg);
+  /* 0.85: at 0.6 the ink tick over the noon wall was 2.7:1, and the marble one over the brightest dusk stripe 2.4:1,
+     both under the 3:1 non-text minimum (guide.spec.ts). */
+  opacity: 0.85;
+}
+
+/* A cut stop's tick takes the side its own centre is on (it is 1px tall, so the edge is above or below it). */
+.stop[data-cut]::after {
+  background: linear-gradient(to bottom, var(--wallfg) calc(50% + var(--ey, 0px)), var(--ink) calc(50% + var(--ey, 0px)));
 }
 
 .stop a {

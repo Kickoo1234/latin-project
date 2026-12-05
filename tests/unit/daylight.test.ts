@@ -272,7 +272,9 @@ test('on the bare wall, no text role ever drops below TEXT_FLOOR, even in the di
   }
 });
 
-/** The focus ring as tokens.css resolves --focus in a room: brass by night, brass-day by day, --fg (the tone's text colour) inside the plain window. */
+/** The focus ring as tokens.css resolves --focus in a room: --fg (the tone's text colour) while plain (day < PLAIN_TO), then the tone's accent.
+ *  The day tone ends at 0.25, well inside the plain window, so in a room only the night tone's brass ever reaches the accent branch
+ *  (brass-day shows only on the cover, which is not in a room and is not measured here). */
 function focusColour(day: number) {
   const tone = TONES[toneFor(day)];
   return plainFor(day) ? tone.fg : tone.accent;
@@ -346,16 +348,15 @@ test('the bronze tokens match BRONZE, and --bronze-noon-ch is the noon face as c
   assert.deepEqual(BRONZE, { noon: [180, 152, 104], dusk: [66, 38, 20], night: [42, 23, 12] });
 });
 
-test('the wall crossfade paints wallColor, and --wall names it', () => {
+test('the wall crossfade paints wallColor', () => {
   for (let i = 0; i <= 100; i++) {
     const day = i / 100;
     const v = daylightVars(day, false);
     const painted = mixRgb(mixRgb(WALL.noon, WALL.dusk, Number(v['--wall-dusk-o'])), WALL.night, Number(v['--wall-night-o']));
     const want = wallColor(day);
     for (let c = 0; c < 3; c++) assert.ok(Math.abs(painted[c] - want[c]) <= 1, `day ${day}: ${painted.join(' ')} vs ${want.join(' ')}`);
-    assert.equal(v['--wall'], rgbChannels(want));
   }
-  assert.equal(daylightVars(0.3, true)['--wall'], rgbChannels(wallColor(0.3)));
+  assert.equal('--wall' in daylightVars(0.3, true), false, 'the wall is two crossfading layers; nothing reads a --wall channel property');
 });
 
 test('[data-plain] gives dim text, accents and focus rings the full text colour, and wins over [data-tone=day]', () => {

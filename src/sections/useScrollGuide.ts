@@ -10,6 +10,8 @@ interface Piece {
   el: HTMLElement;
   half: number;
   side: Side;
+  /** The last --ey written, so an unchanged value is not written again. */
+  ey: string;
 }
 
 interface Stop extends Piece {
@@ -31,7 +33,13 @@ function show(piece: Piece, side: Side, centre: number, edge: number): void {
     piece.el.toggleAttribute('data-paper', side === 'paper');
     piece.el.toggleAttribute('data-cut', side === 'cut');
   }
-  if (side === 'cut') piece.el.style.setProperty('--ey', `${(edge - centre).toFixed(1)}px`);
+  if (side === 'cut') {
+    const ey = `${(edge - centre).toFixed(1)}px`;
+    if (ey !== piece.ey) {
+      piece.ey = ey;
+      piece.el.style.setProperty('--ey', ey);
+    }
+  }
 }
 
 /**
@@ -95,26 +103,30 @@ export function useScrollGuide() {
       const guide = ref.current;
       if (!guide) return;
       maxScroll.current = document.documentElement.scrollHeight - window.innerHeight;
+      const scrollY = window.scrollY;
       const box = guide.getBoundingClientRect();
       trackPx.current = box.height;
       guideTop.current = box.top;
       const archive = document.getElementById('bibliotheca');
-      archiveTop.current = archive ? archive.getBoundingClientRect().top + window.scrollY : Infinity;
+      archiveTop.current = archive ? archive.getBoundingClientRect().top + scrollY : Infinity;
       const halfOf = (el: HTMLElement) => (el.querySelector<HTMLElement>('[data-glow]')?.offsetHeight ?? 0) / 2;
-      stops.current = Array.from(guide.querySelectorAll<HTMLElement>('[data-stop]')).map((el) => {
+      // Every layout read first, then every write: no forced layout between them.
+      const halfs = Array.from(guide.querySelectorAll<HTMLElement>('[data-stop]')).map((el) => {
         const target = document.querySelector<HTMLElement>(el.dataset.stop!);
         const at = target
           ? stopFraction(
-              target.getBoundingClientRect().top + window.scrollY,
+              target.getBoundingClientRect().top + scrollY,
               parseFloat(getComputedStyle(target).scrollMarginTop) || 0,
               maxScroll.current,
             )
           : 0;
-        el.style.setProperty('--stop', at.toFixed(5));
-        return { el, at, near: el.hasAttribute('data-near'), half: halfOf(el), side: 'wall' };
+        return { el, at, half: halfOf(el) };
       });
       const hourBox = guide.querySelector<HTMLElement>('[data-hourbox]');
-      hour.current = hourBox ? { el: hourBox, half: halfOf(hourBox), side: 'wall' } : null;
+      const hourHalf = hourBox ? halfOf(hourBox) : 0;
+      for (const { el, at } of halfs) el.style.setProperty('--stop', at.toFixed(5));
+      stops.current = halfs.map(({ el, at, half }) => ({ el, at, near: el.hasAttribute('data-near'), half, side: 'wall', ey: '' }));
+      hour.current = hourBox ? { el: hourBox, half: hourHalf, side: 'wall', ey: '' } : null;
       marker.current = guide.querySelector<SVGElement>('[data-marker]');
       // Start again from "wholly on the wall", so the first paint writes every attribute afresh.
       for (const piece of [...stops.current, ...(hour.current ? [hour.current] : [])]) {
@@ -124,7 +136,7 @@ export function useScrollGuide() {
       marker.current?.removeAttribute('data-paper');
       markerPaper.current = false;
       edgeNow.current = null;
-      paint(window.scrollY);
+      paint(scrollY);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);

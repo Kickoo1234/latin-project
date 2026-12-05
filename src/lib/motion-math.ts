@@ -12,8 +12,6 @@ export interface SceneFrame {
   light: number;
   textT: number;
   farVh: number;
-  nearVh: number;
-  driftVh: number;
   settled: boolean;
 }
 
@@ -22,8 +20,6 @@ export const REST_FRAME: SceneFrame = {
   light: 1,
   textT: 1,
   farVh: 0,
-  nearVh: 0,
-  driftVh: 0,
   settled: true,
 };
 
@@ -40,8 +36,6 @@ export function sceneFrame(v: number, zoom: number): SceneFrame {
     light: clamp(0.08 + 0.92 * enter - 0.55 * dim),
     textT: smoothstep((v - 0.1) / 0.32),
     farVh: (v - 0.5) * 80,
-    nearVh: (0.5 - v) * 20,
-    driftVh: (v - 0.5) * 10,
     settled: enter > 0.97 && dim < 0.3,
   };
 }

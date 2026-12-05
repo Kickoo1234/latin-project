@@ -13,6 +13,13 @@
   box-shadow: 0 -3rem 6rem color-mix(in srgb, var(--wall-night) 45%, transparent);
 }
 
+/* The archive's paper meets the nav's hairline: no strip of wall between them on a nav, guide or deep-link landing.
+   Two classes (0,2,0), so it beats the global section[id] margin (0,1,1). The 1px lets the paper's fractional top
+   tuck under the bar rather than land a hair below it. */
+.paper.rise {
+  scroll-margin-top: calc(var(--nav-h) - 1px);
+}
+
 .flat {
   padding-top: 4svh;
 }
