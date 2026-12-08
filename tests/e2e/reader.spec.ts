@@ -56,6 +56,6 @@ test('the investigation board has a text alternative', async ({ page }) => {
 });
 
 test('placeholder works say so', async ({ page }) => {
-  await page.goto('/?work=context-essay');
-  await expect(page.getByRole('dialog', { name: 'Context Essay' }).getByText('Placeholder: this work has not been added yet.')).toBeVisible();
+  await page.goto('/?work=literary-translation');
+  await expect(page.getByRole('dialog', { name: 'Literary Translation' }).getByText('Placeholder: this work has not been added yet.')).toBeVisible();
 });

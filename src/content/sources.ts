@@ -36,6 +36,13 @@ export const sources: Source[] = [
     mla: 'Waterhouse, John William. *Thisbe*. 1909, private collection. *Wikimedia Commons*, commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_Thisbe,_1909.jpg. Accessed 3 Dec. 2026.',
   },
   {
+    id: 'scholtz-ovid-study-guide',
+    group: 'research',
+    status: 'needs-verification',
+    url: 'https://bingweb.binghamton.edu/~ascholtz/clas382a/study_guides/ovid.htm',
+    mla: 'Scholtz, Andrew. “Ovid’s Art of Love.” Binghamton University, 27 Aug. 2013, bingweb.binghamton.edu/~ascholtz/clas382a/study_guides/ovid.htm.',
+  },
+  {
     id: 'board-veil-image',
     group: 'media',
     status: 'needs-info',

@@ -7,7 +7,7 @@ const ACADEMIC: Record<AcademicKind, { title: string; kind: string; verse: boole
   'rhetorical-analysis': { title: 'Rhetorical Analysis Essay', kind: 'Rhetorical analysis', verse: false },
 };
 
-function academicWork(id: AcademicKind): Work {
+function academicWork(id: AcademicKind, status: Work['status'], sourceIds: string[] = ['ovid-latin-text']): Work {
   const meta = ACADEMIC[id];
   return {
     id,
@@ -15,17 +15,17 @@ function academicWork(id: AcademicKind): Work {
     category: 'academic',
     kind: meta.kind,
     text: sceneTextFor(sceneForAcademic(id)),
-    status: 'placeholder',
+    status,
     blocks: [{ type: 'markdown', body: id, verse: meta.verse }],
-    sourceIds: ['ovid-latin-text'],
+    sourceIds,
     parts: [],
   };
 }
 
 export const works: Work[] = [
-  academicWork('context-essay'),
-  academicWork('literary-translation'),
-  academicWork('rhetorical-analysis'),
+  academicWork('context-essay', 'ready', ['ovid-latin-text', 'scholtz-ovid-study-guide']),
+  academicWork('literary-translation', 'placeholder'),
+  academicWork('rhetorical-analysis', 'ready'),
   {
     id: 'dear-venus',
     title: 'Dear Venus',
