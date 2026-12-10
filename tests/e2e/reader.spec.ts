@@ -55,7 +55,11 @@ test('the investigation board has a text alternative', async ({ page }) => {
   await expect(reader.getByText('Her return disproves the animal-attack theory.', { exact: false }).first()).toBeAttached();
 });
 
-test('placeholder works say so', async ({ page }) => {
-  await page.goto('/?work=literary-translation');
-  await expect(page.getByRole('dialog', { name: 'Literary Translation' }).getByText('Placeholder: this work has not been added yet.')).toBeVisible();
+test('the creative additions show their work', async ({ page }) => {
+  await page.goto('/?work=advertisement');
+  const ad = page.getByRole('dialog', { name: 'Advertisement' }).getByRole('img', { name: /Peneus’s Leaves/ });
+  await expect(ad).toBeVisible();
+  expect(await ad.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await page.goto('/?work=obituary');
+  await expect(page.getByRole('dialog', { name: 'Obituary' }).getByText('we announce the passing of Pyramus and Thisbe', { exact: false })).toBeVisible();
 });

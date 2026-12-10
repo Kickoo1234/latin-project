@@ -2,7 +2,7 @@ export type SceneId = 'ars-amatoria' | 'apollo-daphne' | 'pyramus-thisbe';
 export type AcademicKind = 'context-essay' | 'literary-translation' | 'rhetorical-analysis';
 export type WorkCategory = 'academic' | 'previous' | 'creative';
 export type WorkStatus = 'placeholder' | 'ready';
-export type SourceGroup = 'texts' | 'artworks' | 'research' | 'media';
+export type SourceGroup = 'artworks' | 'research';
 export type SourceStatus = 'verified' | 'needs-verification' | 'needs-info';
 export type Numeral = 'I' | 'II' | 'III';
 

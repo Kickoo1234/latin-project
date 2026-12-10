@@ -7,7 +7,7 @@ const ACADEMIC: Record<AcademicKind, { title: string; kind: string; verse: boole
   'rhetorical-analysis': { title: 'Rhetorical Analysis Essay', kind: 'Rhetorical analysis', verse: false },
 };
 
-function academicWork(id: AcademicKind, status: Work['status'], sourceIds: string[] = ['ovid-latin-text']): Work {
+function academicWork(id: AcademicKind, status: Work['status'], sourceIds: string[] = []): Work {
   const meta = ACADEMIC[id];
   return {
     id,
@@ -23,8 +23,8 @@ function academicWork(id: AcademicKind, status: Work['status'], sourceIds: strin
 }
 
 export const works: Work[] = [
-  academicWork('context-essay', 'ready', ['ovid-latin-text', 'scholtz-ovid-study-guide']),
-  academicWork('literary-translation', 'placeholder'),
+  academicWork('context-essay', 'ready', ['scholtz-ovid-study-guide']),
+  academicWork('literary-translation', 'ready'),
   academicWork('rhetorical-analysis', 'ready'),
   {
     id: 'dear-venus',
@@ -34,7 +34,7 @@ export const works: Work[] = [
     text: 'Ars Amatoria',
     status: 'ready',
     blocks: [{ type: 'markdown', body: 'dear-venus' }],
-    sourceIds: ['ovid-latin-text'],
+    sourceIds: [],
     parts: [],
   },
   {
@@ -67,7 +67,7 @@ export const works: Work[] = [
       { type: 'audio', src: 'media/audio-guide.m4a', title: 'Audio guide', duration: '2:34', partId: 'audio' },
       { type: 'markdown', body: 'art-critique-audio-script' },
     ],
-    sourceIds: ['princeton-mosaic', 'ovid-latin-text'],
+    sourceIds: ['princeton-mosaic'],
     parts: [
       { id: 'article', label: 'Article' },
       { id: 'audio', label: 'Audio guide' },
@@ -89,13 +89,13 @@ export const works: Work[] = [
         height: 1125,
         alt: 'Investigation board titled "Investigation Board: Pyramus & Thisbe in Babylon, Ninus’ Tomb", with panels for the timeline, physical evidence, witness statements, possible theories and a final conclusion. The full text follows.',
         caption: 'Investigation board (previous project). Its text is transcribed below.',
-        sourceIds: ['board-veil-image', 'board-tracks-image'],
+        sourceIds: [],
         partId: 'board',
       },
       { type: 'markdown', body: 'investigation-board-text' },
       { type: 'download', href: 'media/babylonian-chronicle-and-board.pdf', label: 'Download the original article and board (PDF)' },
     ],
-    sourceIds: ['board-veil-image', 'board-tracks-image', 'ovid-latin-text'],
+    sourceIds: [],
     parts: [
       { id: 'article', label: 'Article' },
       { id: 'board', label: 'Investigation board' },
@@ -106,8 +106,8 @@ export const works: Work[] = [
     title: 'Obituary',
     category: 'creative',
     kind: 'Creative addition · obituary',
-    text: 'Ovid',
-    status: 'placeholder',
+    text: 'Metamorphoses IV',
+    status: 'ready',
     blocks: [{ type: 'markdown', body: 'obituary' }],
     sourceIds: [],
     parts: [],
@@ -117,9 +117,19 @@ export const works: Work[] = [
     title: 'Advertisement',
     category: 'creative',
     kind: 'Creative addition · advertisement',
-    text: 'Ovid',
-    status: 'placeholder',
-    blocks: [{ type: 'markdown', body: 'advertisement' }],
+    text: 'Metamorphoses I',
+    status: 'ready',
+    blocks: [
+      {
+        type: 'figure',
+        src: 'art/advertisement.jpg',
+        width: 1080,
+        height: 1080,
+        alt: 'Advertisement for Peneus’s Leaves, “Create your ideal outdoors”. Headline: “Want to get turned into a tree?” Beneath it: “Beautiful, low-water, time-smart. We design around your body and time. Doesn’t matter if you’re running away from a god.” Green panels over a photograph of a park with trees, bronze tree sculptures and a fountain.',
+        caption: 'Advertisement for Peneus’s Leaves, a garden-design business named after Daphne’s father.',
+        sourceIds: [],
+      },
+    ],
     sourceIds: [],
     parts: [],
   },

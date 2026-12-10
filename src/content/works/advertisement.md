@@ -1,1 +1,0 @@
-[PLACEHOLDER] The student's advertisement (creative addition) goes here. If it is an image, save it in public/art/ and add a figure block (with alt text, caption and sources) before this text in src/content/works.ts.

@@ -20,7 +20,9 @@ export async function scrollToY(page: Page, y: number) {
 
 /** The day's span exactly as useDaylight measures it (spec §4.1). */
 export function daySpan(page: Page): Promise<{ start: number; mid: number; end: number }> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // Measured after the web fonts arrive: in the fallback font the room text wraps differently and the rooms are taller.
+    await document.fonts.ready;
     const rooms = document.querySelectorAll<HTMLElement>('[data-scene]');
     const box = (el: HTMLElement) => {
       const r = el.getBoundingClientRect();

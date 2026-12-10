@@ -38,6 +38,11 @@
   margin: 0 0 1em;
 }
 
+/* One line of the translation per line of the file. */
+.verse p {
+  white-space: pre-line;
+}
+
 .prose ul {
   padding-left: 1.2rem;
 }

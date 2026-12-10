@@ -4,10 +4,8 @@ import type { SourceGroup } from '../content/types.ts';
 import styles from './Paper.module.css';
 
 const GROUPS: { group: SourceGroup; heading: string }[] = [
-  { group: 'texts', heading: 'Primary texts' },
   { group: 'artworks', heading: 'Artworks & images' },
   { group: 'research', heading: 'Research' },
-  { group: 'media', heading: 'Media' },
 ];
 
 export function Fontes() {

@@ -41,10 +41,13 @@ test('a deep link to Fontes lands on it', async ({ page }) => {
   await expect(page.locator('#fontes')).toBeInViewport();
 });
 
-test('Fontes holds the full citations and flags unverified ones', async ({ page }) => {
+test('Fontes holds the full citations, all verified, under Artworks and Research only', async ({ page }) => {
   await page.goto('/#fontes');
+  const fontes = page.locator('#fontes');
   await expect(page.locator('#source-princeton-mosaic')).toContainText('Princeton University Art Museum');
-  await expect(page.locator('#source-waterhouse-thisbe')).toContainText('[needs-verification]');
+  await expect(page.locator('#source-scholtz-ovid-study-guide')).toContainText('Scholtz, Andrew.');
+  await expect(fontes.getByRole('heading', { level: 3 })).toHaveText(['Artworks & images', 'Research']);
+  await expect(fontes).not.toContainText('[needs-');
 });
 
 // The citation must land clear of the fixed nav: its first line (the artist's name) is what a reader looks for.

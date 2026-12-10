@@ -12,7 +12,7 @@ export const scenes: Scene[] = [
     farWord: 'AMOR',
     day: 0,
     text: sceneTextFor('ars-amatoria'),
-    intro: '[PLACEHOLDER] Two or three sentences introducing the Ars Amatoria, in the student’s voice.',
+    intro: 'Ovid’s Ars Amatoria is a didactic poem that offers advice on how to find, attract, and maintain a romantic partner. It uses humor, mythology, and examples from Roman society to portray love as a skill that can be learned.',
     epigraph: null,
     painting: {
       src: 'art/pleading.jpg',
@@ -42,7 +42,7 @@ export const scenes: Scene[] = [
     farWord: 'FUGA',
     day: 0.5,
     text: sceneTextFor('apollo-daphne'),
-    intro: '[PLACEHOLDER] Two or three sentences introducing Apollo and Daphne (Metamorphoses I), in the student’s voice.',
+    intro: 'Cupid causes Apollo to fall in love with Daphne, who wants nothing to do with him. As Apollo pursues her, Daphne begs her father for help and is transformed into a laurel tree, which Apollo declares sacred.',
     epigraph: null,
     painting: {
       src: 'art/apollo-daphne.jpg',
@@ -72,7 +72,7 @@ export const scenes: Scene[] = [
     farWord: 'RIMA',
     day: 1,
     text: sceneTextFor('pyramus-thisbe'),
-    intro: '[PLACEHOLDER] Two or three sentences introducing Pyramus and Thisbe (Metamorphoses IV), in the student’s voice.',
+    intro: 'Pyramus and Thisbe are two young lovers whose families forbid them from being together, so they arrange to meet secretly. A tragic misunderstanding leads to both of their deaths, and the mulberry tree’s fruit changes color in remembrance of them.',
     epigraph: null,
     painting: {
       src: 'art/thisbe.jpg',
